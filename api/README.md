@@ -1,0 +1,84 @@
+# JobTrack API
+
+FastAPI + SQLite backend for the JobTrack UI in `../ui`.
+
+## Requirements
+
+- Python 3.11+
+- The packages in `requirements.txt`
+
+```bash
+cd api
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+## Run
+
+```bash
+cd api
+uvicorn app.main:app --reload --port 8000
+```
+
+- API: <http://localhost:8000/api>
+- Interactive docs: <http://localhost:8000/docs>
+- Health check: <http://localhost:8000/api/health>
+
+The database defaults to `api/data/jobtrack.db` and is created automatically
+with the same demo data the UI used in local-storage mode.
+
+If `../ui/dist` exists (run `npm --prefix ui run build`), the API also serves the
+built UI at <http://localhost:8000/>. For UI development, run Vite on port 5173:
+its `/api` requests are proxied to this server.
+
+## Configuration
+
+Copy `.env.example` if you want to override defaults. The app reads environment
+variables directly; nothing loads `.env` automatically.
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `JOBTRACK_DB_PATH` | `api/data/jobtrack.db` | SQLite file location. |
+| `JOBTRACK_CORS_ORIGINS` | localhost 5173/4173 | Browser origins allowed by CORS. |
+| `JOBTRACK_UI_DIST` | `ui/dist` | Optional built-UI directory to serve. |
+
+## Endpoints
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `GET` | `/api/health` | Health check. |
+| `GET` | `/api/snapshot` | Applications + interviews in one response. |
+| `GET` | `/api/applications` | List applications. |
+| `GET` | `/api/applications/{id}` | Fetch one application. |
+| `POST` | `/api/applications` | Create an application. |
+| `PATCH` | `/api/applications/{id}` | Partial update (including status). |
+| `DELETE` | `/api/applications/{id}` | Delete an application, its attachments, and interviews. |
+| `POST` | `/api/applications/{id}/attachments` | Upload a PDF (`multipart/form-data`, field `file`, max 1.5 MB). |
+| `DELETE` | `/api/attachments/{id}` | Delete one attachment. |
+| `GET` | `/api/interviews` | List interviews; optional `?applicationId=...`. |
+| `GET` | `/api/interviews/{id}` | Fetch one interview. |
+| `POST` | `/api/interviews` | Create an interview. |
+| `PATCH` | `/api/interviews/{id}` | Partial update / mark complete. |
+| `DELETE` | `/api/interviews/{id}` | Delete an interview. |
+| `POST` | `/api/demo/reset` | Restore the demo snapshot. |
+
+JSON uses the same camelCase field names as `ui/src/types.ts`.
+
+## Storage notes
+
+- SQLite runs with foreign keys and WAL enabled. Deleting an application cascades to its interviews and attachments.
+- PDF uploads are stored as base64 data URLs in SQLite. That keeps local setup
+  dependency-free; object storage can replace the `content` column later without changing the API shape.
+- The database is seeded once. `POST /api/demo/reset` explicitly restores the
+  demo data; deleting all records does not reseed on restart.
+
+## Tests
+
+```bash
+cd api
+pip install -r requirements-dev.txt
+pytest
+```
+
+Tests use a temporary SQLite file per test.
