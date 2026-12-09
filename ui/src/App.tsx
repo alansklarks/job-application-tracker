@@ -1,0 +1,321 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import type { ReactNode } from 'react'
+import { Layout } from './components/Layout'
+import { Dashboard } from './components/dashboard/Dashboard'
+import { ApplicationsPage } from './components/applications/ApplicationsPage'
+import { ApplicationForm } from './components/applications/ApplicationForm'
+import { ApplicationDetail } from './components/applications/ApplicationDetail'
+import { InterviewsPage } from './components/interviews/InterviewsPage'
+import { InterviewForm } from './components/interviews/InterviewForm'
+import { ErrorState, LoadingState } from './components/ui/Feedback'
+import { Toast } from './components/ui/Toast'
+import type { ToastData } from './components/ui/Toast'
+import { useApplications } from './hooks/useApplications'
+import { useTheme } from './hooks/useTheme'
+import { isView, VIEW_META } from './lib/navigation'
+import { getUpcomingInterviews } from './lib/stats'
+import type {
+  ApplicationInput,
+  Interview,
+  InterviewInput,
+  JobApplication,
+  View,
+} from './types'
+
+function readViewFromHash(): View {
+  const hash = window.location.hash.replace(/^#\/?/, '')
+  return isView(hash) ? hash : 'dashboard'
+}
+
+const TOAST_DURATION = 3500
+
+function App() {
+  const { theme, toggleTheme } = useTheme()
+  const {
+    applications,
+    interviews,
+    loading,
+    error,
+    reload,
+    createApplication,
+    updateApplication,
+    deleteApplication,
+    addInterview,
+    updateInterview,
+    deleteInterview,
+    resetDemoData,
+  } = useApplications()
+
+  const [view, setView] = useState<View>(readViewFromHash)
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [formOpen, setFormOpen] = useState(false)
+  const [editing, setEditing] = useState<JobApplication | null>(null)
+  const [interviewEditor, setInterviewEditor] = useState<{
+    interview: Interview | null
+    applicationId?: string
+  } | null>(null)
+  const [toast, setToast] = useState<ToastData | null>(null)
+  const [resetting, setResetting] = useState(false)
+
+  const notify = useCallback(
+    (message: string, tone: 'success' | 'error' = 'success') => {
+      setToast({ id: Date.now(), message, tone })
+    },
+    [],
+  )
+
+  useEffect(() => {
+    if (!toast) return
+    const timer = window.setTimeout(() => setToast(null), TOAST_DURATION)
+    return () => window.clearTimeout(timer)
+  }, [toast])
+
+  useEffect(() => {
+    const handleHashChange = () => {
+      const next = readViewFromHash()
+      setView(next)
+      if (next !== 'applications') setSelectedId(null)
+    }
+
+    window.addEventListener('hashchange', handleHashChange)
+    return () => window.removeEventListener('hashchange', handleHashChange)
+  }, [])
+
+  useEffect(() => {
+    document.title = `${VIEW_META[view].title} · JobTrack`
+  }, [view])
+
+  const navigate = useCallback((next: View) => {
+    setView(next)
+    setSelectedId(null)
+    if (window.location.hash !== `#/${next}`) {
+      window.location.hash = `#/${next}`
+    }
+  }, [])
+
+  const openApplication = useCallback((id: string) => {
+    setSelectedId(id)
+    setView('applications')
+    if (window.location.hash !== '#/applications') {
+      window.location.hash = '#/applications'
+    }
+  }, [])
+
+  const selectedApplication = useMemo(
+    () =>
+      applications.find((application) => application.id === selectedId) ?? null,
+    [applications, selectedId],
+  )
+
+  const upcomingCount = useMemo(
+    () => getUpcomingInterviews(interviews).length,
+    [interviews],
+  )
+
+  const closeForm = useCallback(() => {
+    setFormOpen(false)
+    setEditing(null)
+  }, [])
+
+  const handleNewApplication = useCallback(() => {
+    setEditing(null)
+    setFormOpen(true)
+  }, [])
+
+  const handleEditApplication = useCallback((application: JobApplication) => {
+    setEditing(application)
+    setFormOpen(true)
+  }, [])
+
+  const handleSaveApplication = useCallback(
+    async (input: ApplicationInput) => {
+      if (editing) {
+        await updateApplication(editing.id, input)
+        notify('Application updated.')
+        closeForm()
+        return
+      }
+
+      const created = await createApplication(input)
+      notify('Application added.')
+      closeForm()
+      setView('applications')
+      setSelectedId(created.id)
+      if (window.location.hash !== '#/applications') {
+        window.location.hash = '#/applications'
+      }
+    },
+    [editing, updateApplication, createApplication, notify, closeForm],
+  )
+
+  const handleDeleteApplication = useCallback(
+    async (application: JobApplication) => {
+      await deleteApplication(application.id)
+      notify(`${application.company} was removed.`)
+      setSelectedId(null)
+    },
+    [deleteApplication, notify],
+  )
+
+  const handleAddInterview = useCallback((applicationId?: string) => {
+    setInterviewEditor({ interview: null, applicationId })
+  }, [])
+
+  const handleEditInterview = useCallback((interview: Interview) => {
+    setInterviewEditor({ interview })
+  }, [])
+
+  const handleSaveInterview = useCallback(
+    async (input: InterviewInput) => {
+      if (interviewEditor?.interview) {
+        await updateInterview(interviewEditor.interview.id, input)
+        notify('Interview updated.')
+      } else {
+        await addInterview(input)
+        notify('Interview scheduled.')
+      }
+      setInterviewEditor(null)
+    },
+    [interviewEditor, updateInterview, addInterview, notify],
+  )
+
+  const handleDeleteInterview = useCallback(
+    async (id: string) => {
+      try {
+        await deleteInterview(id)
+        notify('Interview removed.')
+      } catch (cause) {
+        notify(
+          cause instanceof Error ? cause.message : 'Could not remove interview.',
+          'error',
+        )
+      }
+    },
+    [deleteInterview, notify],
+  )
+
+  const handleToggleInterview = useCallback(
+    async (interview: Interview) => {
+      try {
+        await updateInterview(interview.id, {
+          status: interview.status === 'scheduled' ? 'completed' : 'scheduled',
+        })
+        notify('Interview updated.')
+      } catch (cause) {
+        notify(
+          cause instanceof Error ? cause.message : 'Could not update interview.',
+          'error',
+        )
+      }
+    },
+    [updateInterview, notify],
+  )
+
+  const handleResetData = useCallback(async () => {
+    setResetting(true)
+    try {
+      await resetDemoData()
+      setSelectedId(null)
+      notify('Demo data restored.')
+    } catch (cause) {
+      notify(
+        cause instanceof Error ? cause.message : 'Could not reset the demo data.',
+        'error',
+      )
+    } finally {
+      setResetting(false)
+    }
+  }, [resetDemoData, notify])
+
+  let content: ReactNode
+
+  if (loading) {
+    content = <LoadingState />
+  } else if (error) {
+    content = <ErrorState message={error} onRetry={() => void reload()} />
+  } else if (view === 'dashboard') {
+    content = (
+      <Dashboard
+        applications={applications}
+        interviews={interviews}
+        onNavigate={navigate}
+        onOpenApplication={openApplication}
+      />
+    )
+  } else if (view === 'applications') {
+    content = (
+      <ApplicationsPage
+        applications={applications}
+        interviews={interviews}
+        onOpenApplication={openApplication}
+        onNewApplication={handleNewApplication}
+      />
+    )
+  } else {
+    content = (
+      <InterviewsPage
+        applications={applications}
+        interviews={interviews}
+        onAddInterview={handleAddInterview}
+        onEditInterview={handleEditInterview}
+        onDeleteInterview={handleDeleteInterview}
+        onToggleInterview={handleToggleInterview}
+      />
+    )
+  }
+
+  return (
+    <>
+      <Layout
+        view={view}
+        onNavigate={navigate}
+        theme={theme}
+        onToggleTheme={toggleTheme}
+        onNewApplication={handleNewApplication}
+        onResetData={handleResetData}
+        resetting={resetting}
+        applicationCount={applications.length}
+        upcomingCount={upcomingCount}
+      >
+        {content}
+      </Layout>
+
+      {selectedApplication ? (
+        <ApplicationDetail
+          application={selectedApplication}
+          interviews={interviews}
+          onClose={() => setSelectedId(null)}
+          onEdit={handleEditApplication}
+          onUpdate={updateApplication}
+          onDelete={handleDeleteApplication}
+          onAddInterview={handleAddInterview}
+          onEditInterview={handleEditInterview}
+          onDeleteInterview={handleDeleteInterview}
+          onToggleInterview={handleToggleInterview}
+        />
+      ) : null}
+
+      {formOpen ? (
+        <ApplicationForm
+          initial={editing}
+          onClose={closeForm}
+          onSubmit={handleSaveApplication}
+        />
+      ) : null}
+
+      {interviewEditor ? (
+        <InterviewForm
+          applications={applications}
+          initial={interviewEditor.interview}
+          defaultApplicationId={interviewEditor.applicationId}
+          onClose={() => setInterviewEditor(null)}
+          onSubmit={handleSaveInterview}
+        />
+      ) : null}
+
+      {toast ? <Toast toast={toast} /> : null}
+    </>
+  )
+}
+
+export default App
