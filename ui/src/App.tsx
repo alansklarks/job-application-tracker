@@ -52,6 +52,7 @@ function App() {
     updateOffer,
     deleteOffer,
     resetDemoData,
+    deleteDemoData,
   } = useApplications()
 
   const [view, setView] = useState<View>(readViewFromHash)
@@ -68,6 +69,7 @@ function App() {
   } | null>(null)
   const [toast, setToast] = useState<ToastData | null>(null)
   const [resetting, setResetting] = useState(false)
+  const [deleting, setDeleting] = useState(false)
 
   const notify = useCallback(
     (message: string, tone: 'success' | 'error' = 'success') => {
@@ -285,6 +287,22 @@ function App() {
     }
   }, [resetDemoData, notify])
 
+  const handleDeleteData = useCallback(async () => {
+    setDeleting(true)
+    try {
+      await deleteDemoData()
+      setSelectedId(null)
+      notify('All data deleted.')
+    } catch (cause) {
+      notify(
+        cause instanceof Error ? cause.message : 'Could not delete the data.',
+        'error',
+      )
+    } finally {
+      setDeleting(false)
+    }
+  }, [deleteDemoData, notify])
+
   let content: ReactNode
 
   if (loading) {
@@ -345,6 +363,8 @@ function App() {
         onNewApplication={handleNewApplication}
         onResetData={handleResetData}
         resetting={resetting}
+        onDeleteData={handleDeleteData}
+        deleting={deleting}
         applicationCount={applications.length}
         upcomingCount={upcomingCount}
         offerCount={offerCount}

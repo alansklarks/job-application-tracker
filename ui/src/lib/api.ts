@@ -144,3 +144,7 @@ export async function deleteOffer(id: string): Promise<void> {
 export async function resetDemoData(): Promise<Snapshot> {
   return request<Snapshot>('/demo/reset', { method: 'POST' })
 }
+
+export async function deleteDemoData(): Promise<Snapshot> {
+  return request<Snapshot>('/demo/data', { method: 'DELETE' })
+}

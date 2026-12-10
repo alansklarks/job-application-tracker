@@ -278,6 +278,14 @@ def test_reset_restores_demo_data(client, application_payload):
     assert len(body["offers"]) == 1
 
 
+def test_delete_demo_data_clears_everything(client):
+    deleted = client.delete("/api/demo/data")
+    assert deleted.status_code == 200
+    empty = {"applications": [], "interviews": [], "offers": []}
+    assert deleted.json() == empty
+    assert client.get("/api/snapshot").json() == empty
+
+
 def test_init_backfills_offers_for_existing_databases(tmp_path, monkeypatch):
     monkeypatch.setenv("JOBTRACK_DB_PATH", str(tmp_path / "jobtrack.db"))
 

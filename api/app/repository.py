@@ -515,3 +515,12 @@ def reset_demo_data(conn: sqlite3.Connection) -> Snapshot:
 
     seed_snapshot(conn)
     return snapshot(conn)
+
+
+def clear_demo_data(conn: sqlite3.Connection) -> Snapshot:
+    """Remove every application, interview, attachment, and offer."""
+    conn.execute("DELETE FROM offers")
+    conn.execute("DELETE FROM interviews")
+    conn.execute("DELETE FROM attachments")
+    conn.execute("DELETE FROM applications")
+    return snapshot(conn)

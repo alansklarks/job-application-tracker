@@ -23,7 +23,7 @@ from fastapi.staticfiles import StaticFiles
 
 from .database import API_DIR, get_db, init_db
 from .models import Snapshot
-from .repository import reset_demo_data, snapshot
+from .repository import clear_demo_data, reset_demo_data, snapshot
 from .routers import applications, attachments, interviews, offers
 
 DEFAULT_CORS_ORIGINS = [
@@ -104,6 +104,12 @@ def reset_demo(db: sqlite3.Connection = Depends(get_db)) -> Snapshot:
 @app.post("/api/reset", response_model=Snapshot, include_in_schema=False)
 def reset_demo_alias(db: sqlite3.Connection = Depends(get_db)) -> Snapshot:
     return reset_demo_data(db)
+
+
+@app.delete("/api/demo/data", response_model=Snapshot, tags=["meta"])
+def delete_demo_data(db: sqlite3.Connection = Depends(get_db)) -> Snapshot:
+    """Delete every application, interview, and offer without reseeding."""
+    return clear_demo_data(db)
 
 
 ui_dist = _ui_dist()

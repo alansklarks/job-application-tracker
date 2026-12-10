@@ -164,6 +164,11 @@ export function useApplications() {
     setSnapshot(fresh)
   }, [])
 
+  const deleteDemoData = useCallback(async () => {
+    const fresh = await api.deleteDemoData()
+    setSnapshot(fresh)
+  }, [])
+
   return {
     applications: snapshot.applications,
     interviews: snapshot.interviews,
@@ -181,6 +186,7 @@ export function useApplications() {
     updateOffer,
     deleteOffer,
     resetDemoData,
+    deleteDemoData,
   }
 }
 

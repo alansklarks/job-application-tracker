@@ -28,6 +28,8 @@ interface LayoutProps {
   onNewApplication: () => void
   onResetData: () => Promise<void>
   resetting: boolean
+  onDeleteData: () => Promise<void>
+  deleting: boolean
   applicationCount: number
   upcomingCount: number
   offerCount: number
@@ -42,12 +44,16 @@ export function Layout({
   onNewApplication,
   onResetData,
   resetting,
+  onDeleteData,
+  deleting,
   applicationCount,
   upcomingCount,
   offerCount,
   children,
 }: LayoutProps) {
-  const [confirmingReset, setConfirmingReset] = useState(false)
+  const [confirmingAction, setConfirmingAction] = useState<
+    'reset' | 'delete' | null
+  >(null)
 
   const counts: Partial<Record<View, number>> = {
     applications: applicationCount,
@@ -59,8 +65,13 @@ export function Layout({
   const meta = VIEW_META[view]
 
   const handleReset = async () => {
-    setConfirmingReset(false)
+    setConfirmingAction(null)
     await onResetData()
+  }
+
+  const handleDelete = async () => {
+    setConfirmingAction(null)
+    await onDeleteData()
   }
 
   return (
@@ -101,44 +112,55 @@ export function Layout({
           </nav>
 
           <div className="sidebar-footer">
-            <div className="storage-note">
-              <span className="storage-dot" aria-hidden="true" />
-              <span>
-                <strong>Local demo mode</strong>
-                Data is stored in SQLite by the local API.
-              </span>
-            </div>
-
-            {confirmingReset ? (
+            {confirmingAction ? (
               <div className="reset-confirm">
-                <p>Restore the demo data? Your local changes will be lost.</p>
+                <p>
+                  {confirmingAction === 'delete'
+                    ? 'Delete all data? Every application, interview, and offer will be removed.'
+                    : 'Restore the demo data? Your local changes will be lost.'}
+                </p>
                 <div className="reset-confirm-actions">
                   <button
                     type="button"
                     className="btn btn-ghost btn-sm"
-                    onClick={() => setConfirmingReset(false)}
+                    onClick={() => setConfirmingAction(null)}
                   >
                     Cancel
                   </button>
                   <button
                     type="button"
                     className="btn btn-danger btn-sm"
-                    onClick={() => void handleReset()}
+                    onClick={() =>
+                      void (confirmingAction === 'delete'
+                        ? handleDelete()
+                        : handleReset())
+                    }
                   >
-                    Reset
+                    {confirmingAction === 'delete' ? 'Delete' : 'Reset'}
                   </button>
                 </div>
               </div>
             ) : (
-              <button
-                type="button"
-                className="sidebar-reset"
-                onClick={() => setConfirmingReset(true)}
-                disabled={resetting}
-              >
-                <Icon name="refresh" size={15} />
-                {resetting ? 'Restoring…' : 'Reset demo data'}
-              </button>
+              <>
+                <button
+                  type="button"
+                  className="sidebar-reset sidebar-reset--danger"
+                  onClick={() => setConfirmingAction('delete')}
+                  disabled={deleting || resetting}
+                >
+                  <Icon name="trash" size={15} />
+                  {deleting ? 'Deleting…' : 'Delete demo data'}
+                </button>
+                <button
+                  type="button"
+                  className="sidebar-reset"
+                  onClick={() => setConfirmingAction('reset')}
+                  disabled={resetting || deleting}
+                >
+                  <Icon name="refresh" size={15} />
+                  {resetting ? 'Restoring…' : 'Reset demo data'}
+                </button>
+              </>
             )}
           </div>
         </aside>

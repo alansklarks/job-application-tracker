@@ -323,36 +323,6 @@ svg {
   margin-top: auto;
 }
 
-.storage-note {
-  display: flex;
-  align-items: flex-start;
-  gap: 9px;
-  padding: 12px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--surface-2);
-  color: var(--text-muted);
-  font-size: 0.74rem;
-  line-height: 1.45;
-}
-
-.storage-note strong {
-  display: block;
-  margin-bottom: 1px;
-  color: var(--text);
-  font-size: 0.76rem;
-}
-
-.storage-dot {
-  flex: 0 0 auto;
-  width: 7px;
-  height: 7px;
-  margin-top: 5px;
-  border-radius: 50%;
-  background: var(--status-offer);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--status-offer) 18%, transparent);
-}
-
 .sidebar-reset {
   display: flex;
   align-items: center;
@@ -376,6 +346,15 @@ svg {
 .sidebar-reset:disabled {
   opacity: 0.6;
   cursor: wait;
+}
+
+.sidebar-reset--danger {
+  color: var(--status-rejected);
+}
+
+.sidebar-reset--danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--status-rejected) 10%, transparent);
+  color: var(--status-rejected);
 }
 
 .reset-confirm {

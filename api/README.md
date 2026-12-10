@@ -67,6 +67,7 @@ variables directly; nothing loads `.env` automatically.
 | `PATCH` | `/api/offers/{id}` | Partial update, including decision status and deadline. |
 | `DELETE` | `/api/offers/{id}` | Delete an offer. |
 | `POST` | `/api/demo/reset` | Restore the demo snapshot. |
+| `DELETE` | `/api/demo/data` | Delete all applications, interviews, and offers. |
 
 JSON uses the same camelCase field names as `ui/src/types.ts`.
 
@@ -78,7 +79,8 @@ JSON uses the same camelCase field names as `ui/src/types.ts`.
 - PDF uploads are stored as base64 data URLs in SQLite. That keeps local setup
   dependency-free; object storage can replace the `content` column later without changing the API shape.
 - The database is seeded once. `POST /api/demo/reset` explicitly restores the
-  demo data; deleting all records does not reseed on restart.
+  demo data, and `DELETE /api/demo/data` removes everything; deleting all
+  records does not reseed on restart.
 
 ## Tests
 
