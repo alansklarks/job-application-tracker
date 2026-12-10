@@ -10,12 +10,14 @@ const VIEW_ICONS: Record<View, IconName> = {
   dashboard: 'dashboard',
   applications: 'briefcase',
   interviews: 'calendar',
+  offers: 'trophy',
 }
 
 const VIEW_LABELS: Record<View, string> = {
   dashboard: 'Dashboard',
   applications: 'Applications',
   interviews: 'Interviews',
+  offers: 'Offers',
 }
 
 interface LayoutProps {
@@ -28,6 +30,7 @@ interface LayoutProps {
   resetting: boolean
   applicationCount: number
   upcomingCount: number
+  offerCount: number
   children: ReactNode
 }
 
@@ -41,6 +44,7 @@ export function Layout({
   resetting,
   applicationCount,
   upcomingCount,
+  offerCount,
   children,
 }: LayoutProps) {
   const [confirmingReset, setConfirmingReset] = useState(false)
@@ -48,6 +52,7 @@ export function Layout({
   const counts: Partial<Record<View, number>> = {
     applications: applicationCount,
     interviews: upcomingCount,
+    offers: offerCount,
   }
 
   const nextThemeLabel = theme === 'dark' ? 'light' : 'dark'

@@ -1,4 +1,4 @@
-export type View = 'dashboard' | 'applications' | 'interviews'
+export type View = 'dashboard' | 'applications' | 'interviews' | 'offers'
 
 export type ApplicationStatus =
   | 'wishlist'

@@ -8,6 +8,7 @@ A local-first job search CRM built with **React 19 + TypeScript + Vite** and bac
 - **Status pipeline** — Wishlist, Applied, Interviewing, Offer, Rejected, Withdrawn.
 - **Documents** — attach a job description as a **PDF** (up to 1.5 MB) or paste an **email** (from, subject, body) for reference. Emails can be viewed and downloaded; PDFs can be opened or downloaded.
 - **Interview dates** — multiple interviews per application, with date, time, type, status, and notes. Mark interviews complete, edit, or delete them.
+- **Offers** — a dedicated view that collects every application in the Offer stage, with compensation, location, contact details, notes, and a shortcut back to the full application.
 - **Find anything fast** — search by company, role, location, source, or notes; filter by status; sort by date, company, or status.
 - **Dashboard** — totals, active pipeline, upcoming interviews, offers, response rate, a status breakdown donut, an 8-week activity chart, upcoming interviews, and recently updated applications.
 - **Light / dark mode** — follows the system preference by default, can be toggled in the header, and is remembered across visits.
@@ -69,6 +70,7 @@ ui/
     │   ├── applications/       # list, form, detail drawer
     │   ├── dashboard/          # stats cards, donut, bar chart, lists
     │   ├── interviews/         # page, form, reusable interview row
+    │   ├── offers/             # offer-stage overview
     │   └── ui/                 # modal, drawer, badges, feedback, toast
     ├── hooks/
     │   ├── useApplications.ts  # app state + API calls

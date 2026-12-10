@@ -1,6 +1,11 @@
 import type { View } from '../types'
 
-export const VIEW_ORDER: View[] = ['dashboard', 'applications', 'interviews']
+export const VIEW_ORDER: View[] = [
+  'dashboard',
+  'applications',
+  'interviews',
+  'offers',
+]
 
 export const VIEW_META: Record<View, { title: string; subtitle: string }> = {
   dashboard: {
@@ -14,6 +19,10 @@ export const VIEW_META: Record<View, { title: string; subtitle: string }> = {
   interviews: {
     title: 'Interviews',
     subtitle: 'Stay ahead of every conversation.',
+  },
+  offers: {
+    title: 'Offers',
+    subtitle: 'Compare every offer and plan your next move.',
   },
 }
 

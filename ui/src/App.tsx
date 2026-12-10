@@ -7,6 +7,7 @@ import { ApplicationForm } from './components/applications/ApplicationForm'
 import { ApplicationDetail } from './components/applications/ApplicationDetail'
 import { InterviewsPage } from './components/interviews/InterviewsPage'
 import { InterviewForm } from './components/interviews/InterviewForm'
+import { OffersPage } from './components/offers/OffersPage'
 import { ErrorState, LoadingState } from './components/ui/Feedback'
 import { Toast } from './components/ui/Toast'
 import type { ToastData } from './components/ui/Toast'
@@ -110,6 +111,11 @@ function App() {
   const upcomingCount = useMemo(
     () => getUpcomingInterviews(interviews).length,
     [interviews],
+  )
+
+  const offerCount = useMemo(
+    () => applications.filter((application) => application.status === 'offer').length,
+    [applications],
   )
 
   const closeForm = useCallback(() => {
@@ -251,7 +257,7 @@ function App() {
         onNewApplication={handleNewApplication}
       />
     )
-  } else {
+  } else if (view === 'interviews') {
     content = (
       <InterviewsPage
         applications={applications}
@@ -260,6 +266,15 @@ function App() {
         onEditInterview={handleEditInterview}
         onDeleteInterview={handleDeleteInterview}
         onToggleInterview={handleToggleInterview}
+      />
+    )
+  } else {
+    content = (
+      <OffersPage
+        applications={applications}
+        onOpenApplication={openApplication}
+        onEditApplication={handleEditApplication}
+        onNavigate={navigate}
       />
     )
   }
@@ -276,6 +291,7 @@ function App() {
         resetting={resetting}
         applicationCount={applications.length}
         upcomingCount={upcomingCount}
+        offerCount={offerCount}
       >
         {content}
       </Layout>
