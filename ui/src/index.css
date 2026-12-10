@@ -655,12 +655,28 @@ svg {
 
 .stat-card {
   position: relative;
+  display: block;
+  width: 100%;
   overflow: hidden;
   padding: 17px 19px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface);
   box-shadow: var(--shadow-sm);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    transform 0.15s ease;
+}
+
+.stat-card:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
 }
 
 .stat-card::after {
@@ -720,6 +736,7 @@ svg {
 .stat-value {
   position: relative;
   z-index: 1;
+  display: block;
   margin-top: 12px;
   font-size: 1.85rem;
   font-weight: 780;
@@ -730,6 +747,7 @@ svg {
 .stat-hint {
   position: relative;
   z-index: 1;
+  display: block;
   margin-top: 5px;
   color: var(--text-muted);
   font-size: 0.75rem;

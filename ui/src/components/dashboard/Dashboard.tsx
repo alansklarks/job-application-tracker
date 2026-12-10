@@ -39,20 +39,28 @@ interface StatCardProps {
   hint: string
   icon: IconName
   tone: Tone
+  onClick: () => void
 }
 
-function StatCard({ label, value, hint, icon, tone }: StatCardProps) {
+function StatCard({
+  label,
+  value,
+  hint,
+  icon,
+  tone,
+  onClick,
+}: StatCardProps) {
   return (
-    <article className="stat-card">
-      <div className="stat-top">
+    <button type="button" className="stat-card" onClick={onClick}>
+      <span className="stat-top">
         <span className="stat-label">{label}</span>
         <span className={`stat-icon tone-${tone}`}>
           <Icon name={icon} size={18} />
         </span>
-      </div>
-      <p className="stat-value">{value}</p>
-      <p className="stat-hint">{hint}</p>
-    </article>
+      </span>
+      <span className="stat-value">{value}</span>
+      <span className="stat-hint">{hint}</span>
+    </button>
   )
 }
 
@@ -97,6 +105,7 @@ export function Dashboard({
           hint={`${stats.thisMonth} added this month`}
           icon="briefcase"
           tone="indigo"
+          onClick={() => onNavigate('applications')}
         />
         <StatCard
           label="Active pipeline"
@@ -104,6 +113,7 @@ export function Dashboard({
           hint={`${stats.interviewing} in interview loops`}
           icon="clock"
           tone="blue"
+          onClick={() => onNavigate('applications')}
         />
         <StatCard
           label="Interviews scheduled"
@@ -115,6 +125,7 @@ export function Dashboard({
           }
           icon="calendar"
           tone="amber"
+          onClick={() => onNavigate('interviews')}
         />
         <StatCard
           label="Offers"
@@ -122,6 +133,7 @@ export function Dashboard({
           hint={`Response rate ${stats.responseRate}%`}
           icon="trophy"
           tone="green"
+          onClick={() => onNavigate('offers')}
         />
       </section>
 
