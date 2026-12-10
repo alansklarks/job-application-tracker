@@ -105,7 +105,7 @@ export function Layout({
               <span className="storage-dot" aria-hidden="true" />
               <span>
                 <strong>Local demo mode</strong>
-                Data lives in this browser until the API is connected.
+                Data is stored in SQLite by the local API.
               </span>
             </div>
 

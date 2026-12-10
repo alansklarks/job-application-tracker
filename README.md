@@ -11,6 +11,16 @@ fastapi-test/
 └── ui/             # React + Vite single-page app
 ```
 
+## Screenshots
+
+| Dashboard | Applications |
+| --- | --- |
+| ![Dashboard](docs/screenshots/dashboard.png) | ![Applications](docs/screenshots/applications.png) |
+
+| Interviews | Offers |
+| --- | --- |
+| ![Interviews](docs/screenshots/interviews.png) | ![Offers](docs/screenshots/offers.png) |
+
 ## Quick start
 
 ### 1. API
