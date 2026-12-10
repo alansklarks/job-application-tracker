@@ -62,6 +62,21 @@ CREATE TABLE IF NOT EXISTS interviews (
 
 CREATE INDEX IF NOT EXISTS idx_interviews_application
     ON interviews(application_id);
+
+CREATE TABLE IF NOT EXISTS offers (
+    id TEXT PRIMARY KEY,
+    application_id TEXT NOT NULL UNIQUE
+        REFERENCES applications(id) ON DELETE CASCADE,
+    status TEXT NOT NULL DEFAULT 'pending',
+    base_salary TEXT NOT NULL DEFAULT '',
+    bonus TEXT NOT NULL DEFAULT '',
+    equity TEXT NOT NULL DEFAULT '',
+    received_date TEXT NOT NULL,
+    deadline TEXT,
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
 """
 
 
@@ -97,6 +112,43 @@ def get_db() -> Generator[sqlite3.Connection, None, None]:
         connection.close()
 
 
+def _backfill_offers(connection: sqlite3.Connection) -> None:
+    """Create offer records for applications already sitting at the offer stage."""
+    from .repository import new_id, now_iso
+
+    rows = connection.execute(
+        """
+        SELECT applications.*
+        FROM applications
+        LEFT JOIN offers ON offers.application_id = applications.id
+        WHERE applications.status = 'offer' AND offers.id IS NULL
+        """
+    ).fetchall()
+
+    for row in rows:
+        received_date = (row["updated_at"] or row["created_at"] or "")[:10]
+        if not received_date:
+            continue
+        timestamp = now_iso()
+        connection.execute(
+            """
+            INSERT INTO offers
+                (id, application_id, status, base_salary, bonus, equity,
+                 received_date, deadline, notes, created_at, updated_at)
+            VALUES (?, ?, 'pending', ?, '', '', ?, NULL, ?, ?, ?)
+            """,
+            (
+                new_id("off"),
+                row["id"],
+                row["salary"],
+                received_date,
+                row["notes"],
+                timestamp,
+                timestamp,
+            ),
+        )
+
+
 def init_db() -> None:
     """Create the schema and seed demo data exactly once."""
     connection = connect()
@@ -114,6 +166,17 @@ def init_db() -> None:
                 "INSERT OR REPLACE INTO app_meta (key, value) VALUES (?, ?)",
                 ("seed_version", "1"),
             )
+
+        migrated = connection.execute(
+            "SELECT value FROM app_meta WHERE key = 'offers_backfill_version'"
+        ).fetchone()
+        if migrated is None:
+            _backfill_offers(connection)
+            connection.execute(
+                "INSERT OR REPLACE INTO app_meta (key, value) VALUES (?, ?)",
+                ("offers_backfill_version", "1"),
+            )
+
         connection.commit()
     finally:
         connection.close()

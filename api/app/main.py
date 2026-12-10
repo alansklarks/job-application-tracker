@@ -24,7 +24,7 @@ from fastapi.staticfiles import StaticFiles
 from .database import API_DIR, get_db, init_db
 from .models import Snapshot
 from .repository import reset_demo_data, snapshot
-from .routers import applications, attachments, interviews
+from .routers import applications, attachments, interviews, offers
 
 DEFAULT_CORS_ORIGINS = [
     "http://localhost:5173",
@@ -72,6 +72,7 @@ app.add_middleware(
 
 app.include_router(applications.router, prefix="/api")
 app.include_router(interviews.router, prefix="/api")
+app.include_router(offers.router, prefix="/api")
 app.include_router(attachments.router, prefix="/api")
 
 
@@ -90,13 +91,13 @@ def health() -> dict[str, str]:
 
 @app.get("/api/snapshot", response_model=Snapshot, tags=["meta"])
 def get_snapshot(db: sqlite3.Connection = Depends(get_db)) -> Snapshot:
-    """Return applications and interviews in one round trip."""
+    """Return applications, interviews, and offers in one round trip."""
     return snapshot(db)
 
 
 @app.post("/api/demo/reset", response_model=Snapshot, tags=["meta"])
 def reset_demo(db: sqlite3.Connection = Depends(get_db)) -> Snapshot:
-    """Restore the seeded demo applications and interviews."""
+    """Restore the seeded demo applications, interviews, and offers."""
     return reset_demo_data(db)
 
 

@@ -8,6 +8,7 @@ import { ApplicationDetail } from './components/applications/ApplicationDetail'
 import { InterviewsPage } from './components/interviews/InterviewsPage'
 import { InterviewForm } from './components/interviews/InterviewForm'
 import { OffersPage } from './components/offers/OffersPage'
+import { OfferForm } from './components/offers/OfferForm'
 import { ErrorState, LoadingState } from './components/ui/Feedback'
 import { Toast } from './components/ui/Toast'
 import type { ToastData } from './components/ui/Toast'
@@ -20,6 +21,8 @@ import type {
   Interview,
   InterviewInput,
   JobApplication,
+  Offer,
+  OfferInput,
   View,
 } from './types'
 
@@ -35,6 +38,7 @@ function App() {
   const {
     applications,
     interviews,
+    offers,
     loading,
     error,
     reload,
@@ -44,6 +48,9 @@ function App() {
     addInterview,
     updateInterview,
     deleteInterview,
+    createOffer,
+    updateOffer,
+    deleteOffer,
     resetDemoData,
   } = useApplications()
 
@@ -53,6 +60,10 @@ function App() {
   const [editing, setEditing] = useState<JobApplication | null>(null)
   const [interviewEditor, setInterviewEditor] = useState<{
     interview: Interview | null
+    applicationId?: string
+  } | null>(null)
+  const [offerEditor, setOfferEditor] = useState<{
+    offer: Offer | null
     applicationId?: string
   } | null>(null)
   const [toast, setToast] = useState<ToastData | null>(null)
@@ -114,8 +125,11 @@ function App() {
   )
 
   const offerCount = useMemo(
-    () => applications.filter((application) => application.status === 'offer').length,
-    [applications],
+    () =>
+      offers.filter(
+        (offer) => offer.status === 'pending' || offer.status === 'negotiating',
+      ).length,
+    [offers],
   )
 
   const closeForm = useCallback(() => {
@@ -217,6 +231,44 @@ function App() {
     [updateInterview, notify],
   )
 
+  const handleAddOffer = useCallback((applicationId?: string) => {
+    setOfferEditor({ offer: null, applicationId })
+  }, [])
+
+  const handleEditOffer = useCallback((offer: Offer) => {
+    setOfferEditor({ offer })
+  }, [])
+
+  const handleSaveOffer = useCallback(
+    async (input: OfferInput) => {
+      if (offerEditor?.offer) {
+        await updateOffer(offerEditor.offer.id, input)
+        notify('Offer updated.')
+      } else {
+        await createOffer(input)
+        notify('Offer recorded.')
+      }
+      setOfferEditor(null)
+    },
+    [offerEditor, updateOffer, createOffer, notify],
+  )
+
+  const handleDeleteOffer = useCallback(
+    async (offer: Offer) => {
+      try {
+        await deleteOffer(offer.id)
+        notify('Offer removed.')
+      } catch (cause) {
+        notify(
+          cause instanceof Error ? cause.message : 'Could not remove offer.',
+          'error',
+        )
+        throw cause
+      }
+    },
+    [deleteOffer, notify],
+  )
+
   const handleResetData = useCallback(async () => {
     setResetting(true)
     try {
@@ -244,6 +296,7 @@ function App() {
       <Dashboard
         applications={applications}
         interviews={interviews}
+        offers={offers}
         onNavigate={navigate}
         onOpenApplication={openApplication}
       />
@@ -272,8 +325,11 @@ function App() {
     content = (
       <OffersPage
         applications={applications}
+        offers={offers}
+        onAddOffer={handleAddOffer}
+        onEditOffer={handleEditOffer}
+        onDeleteOffer={handleDeleteOffer}
         onOpenApplication={openApplication}
-        onEditApplication={handleEditApplication}
         onNavigate={navigate}
       />
     )
@@ -326,6 +382,17 @@ function App() {
           defaultApplicationId={interviewEditor.applicationId}
           onClose={() => setInterviewEditor(null)}
           onSubmit={handleSaveInterview}
+        />
+      ) : null}
+
+      {offerEditor ? (
+        <OfferForm
+          applications={applications}
+          offers={offers}
+          initial={offerEditor.offer}
+          defaultApplicationId={offerEditor.applicationId}
+          onClose={() => setOfferEditor(null)}
+          onSubmit={handleSaveOffer}
         />
       ) : null}
 

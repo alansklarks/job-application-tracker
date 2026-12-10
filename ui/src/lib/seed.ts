@@ -320,5 +320,22 @@ export function seedSnapshot(): Snapshot {
     },
   ]
 
-  return { applications, interviews }
+  const offers: Snapshot['offers'] = [
+    {
+      id: 'off-cobalt',
+      applicationId: 'app-cobalt',
+      status: 'pending',
+      baseSalary: '€105,000',
+      bonus: '8% annual target',
+      equity: '0.10% options',
+      receivedDate: shiftISODate(-3),
+      deadline: shiftISODate(4),
+      notes:
+        'Verbal offer received. Reviewing the written letter and planning to negotiate the start date.',
+      createdAt: shiftISOStamp(-3, 10),
+      updatedAt: shiftISOStamp(-3, 10),
+    },
+  ]
+
+  return { applications, interviews, offers }
 }

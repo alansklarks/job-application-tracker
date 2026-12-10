@@ -48,7 +48,7 @@ variables directly; nothing loads `.env` automatically.
 | Method | Path | Purpose |
 | --- | --- | --- |
 | `GET` | `/api/health` | Health check. |
-| `GET` | `/api/snapshot` | Applications + interviews in one response. |
+| `GET` | `/api/snapshot` | Applications, interviews, and offers in one response. |
 | `GET` | `/api/applications` | List applications. |
 | `GET` | `/api/applications/{id}` | Fetch one application. |
 | `POST` | `/api/applications` | Create an application. |
@@ -61,13 +61,20 @@ variables directly; nothing loads `.env` automatically.
 | `POST` | `/api/interviews` | Create an interview. |
 | `PATCH` | `/api/interviews/{id}` | Partial update / mark complete. |
 | `DELETE` | `/api/interviews/{id}` | Delete an interview. |
+| `GET` | `/api/offers` | List offers; optional `?applicationId=...` and `?status=...`. |
+| `GET` | `/api/offers/{id}` | Fetch one offer. |
+| `POST` | `/api/offers` | Record an offer for an application. |
+| `PATCH` | `/api/offers/{id}` | Partial update, including decision status and deadline. |
+| `DELETE` | `/api/offers/{id}` | Delete an offer. |
 | `POST` | `/api/demo/reset` | Restore the demo snapshot. |
 
 JSON uses the same camelCase field names as `ui/src/types.ts`.
 
 ## Storage notes
 
-- SQLite runs with foreign keys and WAL enabled. Deleting an application cascades to its interviews and attachments.
+- SQLite runs with foreign keys and WAL enabled. Deleting an application cascades to its interviews, attachments, and offer.
+- Each application can have at most one offer. Offers track base salary, bonus, equity, received date, deadline, notes, and a decision status (`pending`, `negotiating`, `accepted`, `declined`, `expired`).
+- On startup, applications already in the `offer` stage are backfilled with a pending offer record once, so existing databases surface on the Offers page without a demo reset.
 - PDF uploads are stored as base64 data URLs in SQLite. That keeps local setup
   dependency-free; object storage can replace the `content` column later without changing the API shape.
 - The database is seeded once. `POST /api/demo/reset` explicitly restores the

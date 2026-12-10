@@ -16,6 +16,13 @@ export type InterviewStatus = 'scheduled' | 'completed' | 'cancelled'
 
 export type AttachmentKind = 'pdf' | 'email'
 
+export type OfferStatus =
+  | 'pending'
+  | 'negotiating'
+  | 'accepted'
+  | 'declined'
+  | 'expired'
+
 export interface Attachment {
   id: string
   kind: AttachmentKind
@@ -69,9 +76,28 @@ export interface Interview {
 
 export type InterviewInput = Omit<Interview, 'id' | 'createdAt'>
 
+export interface Offer {
+  id: string
+  applicationId: string
+  status: OfferStatus
+  baseSalary: string
+  bonus: string
+  equity: string
+  /** YYYY-MM-DD */
+  receivedDate: string
+  /** YYYY-MM-DD, or null when there is no deadline */
+  deadline: string | null
+  notes: string
+  createdAt: string
+  updatedAt: string
+}
+
+export type OfferInput = Omit<Offer, 'id' | 'createdAt' | 'updatedAt'>
+
 export interface Snapshot {
   applications: JobApplication[]
   interviews: Interview[]
+  offers: Offer[]
 }
 
 export const APPLICATION_STATUSES: ApplicationStatus[] = [
@@ -154,4 +180,38 @@ export const INTERVIEW_STATUS_META: Record<
   scheduled: { label: 'Scheduled' },
   completed: { label: 'Completed' },
   cancelled: { label: 'Cancelled' },
+}
+
+export const OFFER_STATUSES: OfferStatus[] = [
+  'pending',
+  'negotiating',
+  'accepted',
+  'declined',
+  'expired',
+]
+
+export const OFFER_STATUS_META: Record<
+  OfferStatus,
+  { label: string; description: string }
+> = {
+  pending: {
+    label: 'Pending',
+    description: 'Waiting on your decision',
+  },
+  negotiating: {
+    label: 'Negotiating',
+    description: 'Working through the details',
+  },
+  accepted: {
+    label: 'Accepted',
+    description: 'You accepted this offer',
+  },
+  declined: {
+    label: 'Declined',
+    description: 'You turned this offer down',
+  },
+  expired: {
+    label: 'Expired',
+    description: 'The deadline passed',
+  },
 }

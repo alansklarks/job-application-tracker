@@ -1,7 +1,7 @@
 """Demo data mirroring ``ui/src/lib/seed.ts``.
 
 The API seeds a brand-new database (and the reset endpoint) with the same
-example applications and interviews the UI used in local demo mode.
+example applications, interviews, and offers the UI used in local demo mode.
 """
 
 from __future__ import annotations
@@ -37,6 +37,20 @@ INTERVIEW_COLUMNS = (
     "status",
     "notes",
     "created_at",
+)
+
+OFFER_COLUMNS = (
+    "id",
+    "application_id",
+    "status",
+    "base_salary",
+    "bonus",
+    "equity",
+    "received_date",
+    "deadline",
+    "notes",
+    "created_at",
+    "updated_at",
 )
 
 ATTACHMENT_COLUMNS = (
@@ -423,6 +437,27 @@ def demo_interviews() -> list[dict[str, Any]]:
     ]
 
 
+def demo_offers() -> list[dict[str, Any]]:
+    return [
+        {
+            "id": "off-cobalt",
+            "application_id": "app-cobalt",
+            "status": "pending",
+            "base_salary": "€105,000",
+            "bonus": "8% annual target",
+            "equity": "0.10% options",
+            "received_date": shift_iso_date(-3),
+            "deadline": shift_iso_date(4),
+            "notes": (
+                "Verbal offer received. Reviewing the written letter and "
+                "planning to negotiate the start date."
+            ),
+            "created_at": shift_iso_stamp(-3, 10),
+            "updated_at": shift_iso_stamp(-3, 10),
+        },
+    ]
+
+
 def _placeholders(columns: tuple[str, ...]) -> str:
     return ", ".join("?" for _ in columns)
 
@@ -450,6 +485,7 @@ def _insert_application(conn: sqlite3.Connection, application: dict[str, Any]) -
 
 def seed_snapshot(conn: sqlite3.Connection) -> None:
     """Replace all current data with the demo snapshot."""
+    conn.execute("DELETE FROM offers")
     conn.execute("DELETE FROM interviews")
     conn.execute("DELETE FROM attachments")
     conn.execute("DELETE FROM applications")
@@ -464,5 +500,15 @@ def seed_snapshot(conn: sqlite3.Connection) -> None:
         [
             tuple(interview[column] for column in INTERVIEW_COLUMNS)
             for interview in demo_interviews()
+        ],
+    )
+
+    offer_columns = ", ".join(f'"{column}"' for column in OFFER_COLUMNS)
+    conn.executemany(
+        f"INSERT INTO offers ({offer_columns}) "
+        f"VALUES ({_placeholders(OFFER_COLUMNS)})",
+        [
+            tuple(offer[column] for column in OFFER_COLUMNS)
+            for offer in demo_offers()
         ],
     )

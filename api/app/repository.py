@@ -20,6 +20,9 @@ from .models import (
     Interview,
     InterviewCreate,
     InterviewUpdate,
+    Offer,
+    OfferCreate,
+    OfferUpdate,
     Snapshot,
 )
 
@@ -44,6 +47,17 @@ INTERVIEW_WRITE_FIELDS = (
     "time",
     "type",
     "status",
+    "notes",
+)
+
+OFFER_WRITE_FIELDS = (
+    "application_id",
+    "status",
+    "base_salary",
+    "bonus",
+    "equity",
+    "received_date",
+    "deadline",
     "notes",
 )
 
@@ -119,6 +133,22 @@ def _interview_from_row(row: sqlite3.Row) -> Interview:
         status=row["status"],
         notes=row["notes"],
         created_at=row["created_at"],
+    )
+
+
+def _offer_from_row(row: sqlite3.Row) -> Offer:
+    return Offer(
+        id=row["id"],
+        application_id=row["application_id"],
+        status=row["status"],
+        base_salary=row["base_salary"],
+        bonus=row["bonus"],
+        equity=row["equity"],
+        received_date=row["received_date"],
+        deadline=row["deadline"],
+        notes=row["notes"],
+        created_at=row["created_at"],
+        updated_at=row["updated_at"],
     )
 
 
@@ -371,10 +401,112 @@ def delete_attachment(conn: sqlite3.Connection, attachment_id: str) -> bool:
     return cursor.rowcount > 0
 
 
+def list_offers(
+    conn: sqlite3.Connection,
+    application_id: str | None = None,
+    status: str | None = None,
+) -> list[Offer]:
+    clauses: list[str] = []
+    params: list[str] = []
+
+    if application_id:
+        clauses.append("application_id = ?")
+        params.append(application_id)
+    if status:
+        clauses.append("status = ?")
+        params.append(status)
+
+    where = f" WHERE {' AND '.join(clauses)}" if clauses else ""
+    rows = conn.execute(
+        f"SELECT * FROM offers{where} ORDER BY created_at DESC, id ASC",
+        params,
+    ).fetchall()
+    return [_offer_from_row(row) for row in rows]
+
+
+def get_offer(conn: sqlite3.Connection, offer_id: str) -> Offer | None:
+    row = conn.execute(
+        "SELECT * FROM offers WHERE id = ?", (offer_id,)
+    ).fetchone()
+    return _offer_from_row(row) if row else None
+
+
+def create_offer(
+    conn: sqlite3.Connection, payload: OfferCreate
+) -> Offer | None:
+    if not _application_exists(conn, payload.application_id):
+        return None
+
+    offer_id = new_id("off")
+    timestamp = now_iso()
+    conn.execute(
+        """
+        INSERT INTO offers
+            (id, application_id, status, base_salary, bonus, equity,
+             received_date, deadline, notes, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """,
+        (
+            offer_id,
+            payload.application_id,
+            payload.status.value,
+            payload.base_salary,
+            payload.bonus,
+            payload.equity,
+            payload.received_date,
+            payload.deadline,
+            payload.notes,
+            timestamp,
+            timestamp,
+        ),
+    )
+    return get_offer(conn, offer_id)
+
+
+def update_offer(
+    conn: sqlite3.Connection,
+    offer_id: str,
+    payload: OfferUpdate,
+) -> Offer | None:
+    if get_offer(conn, offer_id) is None:
+        return None
+
+    fields_set = payload.model_fields_set
+    updates: dict[str, Any] = {}
+
+    for field in OFFER_WRITE_FIELDS:
+        if field not in fields_set:
+            continue
+        value = getattr(payload, field)
+        if value is None and field != "deadline":
+            raise ValueError(f"{field} cannot be null.")
+        if (
+            field == "application_id"
+            and not _application_exists(conn, str(value))
+        ):
+            raise LookupError("application")
+        updates[field] = _enum_value(value)
+
+    updates["updated_at"] = now_iso()
+
+    assignments = ", ".join(f'"{column}" = ?' for column in updates)
+    conn.execute(
+        f"UPDATE offers SET {assignments} WHERE id = ?",
+        (*updates.values(), offer_id),
+    )
+    return get_offer(conn, offer_id)
+
+
+def delete_offer(conn: sqlite3.Connection, offer_id: str) -> bool:
+    cursor = conn.execute("DELETE FROM offers WHERE id = ?", (offer_id,))
+    return cursor.rowcount > 0
+
+
 def snapshot(conn: sqlite3.Connection) -> Snapshot:
     return Snapshot(
         applications=list_applications(conn),
         interviews=list_interviews(conn),
+        offers=list_offers(conn),
     )
 
 

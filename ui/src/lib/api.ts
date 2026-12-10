@@ -3,6 +3,8 @@ import type {
   Interview,
   InterviewInput,
   JobApplication,
+  Offer,
+  OfferInput,
   Snapshot,
 } from '../types'
 
@@ -112,6 +114,29 @@ export async function updateInterview(
 
 export async function deleteInterview(id: string): Promise<void> {
   await request<void>(`/interviews/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  })
+}
+
+export async function createOffer(input: OfferInput): Promise<Offer> {
+  return request<Offer>('/offers', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+}
+
+export async function updateOffer(
+  id: string,
+  patch: Partial<OfferInput>,
+): Promise<Offer> {
+  return request<Offer>(`/offers/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(patch),
+  })
+}
+
+export async function deleteOffer(id: string): Promise<void> {
+  await request<void>(`/offers/${encodeURIComponent(id)}`, {
     method: 'DELETE',
   })
 }

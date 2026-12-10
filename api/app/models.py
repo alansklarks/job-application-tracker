@@ -66,6 +66,14 @@ class AttachmentKind(str, Enum):
     email = "email"
 
 
+class OfferStatus(str, Enum):
+    pending = "pending"
+    negotiating = "negotiating"
+    accepted = "accepted"
+    declined = "declined"
+    expired = "expired"
+
+
 MAX_PDF_BYTES = int(1.5 * 1024 * 1024)
 _DATE_PATTERN = r"^\d{4}-\d{2}-\d{2}$"
 _TIME_PATTERN = r"^$|^([01]\d|2[0-3]):[0-5]\d$"
@@ -172,6 +180,39 @@ class Interview(InterviewBase):
     created_at: str
 
 
+class OfferBase(CamelModel):
+    application_id: str = Field(min_length=1)
+    status: OfferStatus = OfferStatus.pending
+    base_salary: str = ""
+    bonus: str = ""
+    equity: str = ""
+    received_date: DateString
+    deadline: DateString | None = None
+    notes: str = ""
+
+
+class OfferCreate(OfferBase):
+    pass
+
+
+class OfferUpdate(CamelModel):
+    application_id: str | None = Field(default=None, min_length=1)
+    status: OfferStatus | None = None
+    base_salary: str | None = None
+    bonus: str | None = None
+    equity: str | None = None
+    received_date: DateString | None = None
+    deadline: DateString | None = None
+    notes: str | None = None
+
+
+class Offer(OfferBase):
+    id: str
+    created_at: str
+    updated_at: str
+
+
 class Snapshot(CamelModel):
     applications: list[Application]
     interviews: list[Interview]
+    offers: list[Offer] = Field(default_factory=list)

@@ -2,6 +2,7 @@ import type {
   ApplicationStatus,
   Interview,
   JobApplication,
+  Offer,
 } from '../types'
 import { APPLICATION_STATUSES } from '../types'
 import {
@@ -68,10 +69,14 @@ export interface DashboardStats {
 export function getDashboardStats(
   applications: JobApplication[],
   interviews: Interview[],
+  offers: Offer[] = [],
 ): DashboardStats {
   const counts = countByStatus(applications)
   const total = applications.length
   const upcoming = getUpcomingInterviews(interviews)
+  const openOffers = offers.filter(
+    (offer) => offer.status === 'pending' || offer.status === 'negotiating',
+  ).length
 
   const responded =
     counts.interviewing + counts.offer + counts.rejected
@@ -91,7 +96,7 @@ export function getDashboardStats(
     thisMonth,
     active: counts.applied + counts.interviewing,
     interviewing: counts.interviewing,
-    offers: counts.offer,
+    offers: openOffers,
     upcomingInterviews: upcoming.length,
     nextInterview: upcoming[0] ?? null,
     responseRate,

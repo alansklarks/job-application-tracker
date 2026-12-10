@@ -1051,6 +1051,41 @@ svg {
   color: var(--status-withdrawn);
 }
 
+.offer-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.offer-badge--pending {
+  background: color-mix(in srgb, var(--status-applied) 12%, transparent);
+  color: var(--status-applied);
+}
+
+.offer-badge--negotiating {
+  background: color-mix(in srgb, var(--status-interviewing) 12%, transparent);
+  color: var(--status-interviewing);
+}
+
+.offer-badge--accepted {
+  background: color-mix(in srgb, var(--status-offer) 12%, transparent);
+  color: var(--status-offer);
+}
+
+.offer-badge--declined {
+  background: color-mix(in srgb, var(--status-rejected) 12%, transparent);
+  color: var(--status-rejected);
+}
+
+.offer-badge--expired {
+  background: color-mix(in srgb, var(--status-withdrawn) 14%, transparent);
+  color: var(--status-withdrawn);
+}
+
 /* ------------------------------- Applications ------------------------------ */
 
 .applications-page {
@@ -1674,6 +1709,19 @@ svg {
   gap: 20px;
 }
 
+.offer-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.offer-section-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
 .offer-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
@@ -1749,6 +1797,22 @@ svg {
   line-height: 1.5;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
+}
+
+.offer-deadline {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-size: 0.68rem;
+  font-weight: 650;
+}
+
+.offer-deadline.is-soon {
+  background: color-mix(in srgb, var(--status-rejected) 12%, transparent);
+  color: var(--status-rejected);
 }
 
 .offer-foot {

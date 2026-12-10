@@ -5,10 +5,12 @@ import type {
   Interview,
   InterviewInput,
   JobApplication,
+  Offer,
+  OfferInput,
   Snapshot,
 } from '../types'
 
-const EMPTY: Snapshot = { applications: [], interviews: [] }
+const EMPTY: Snapshot = { applications: [], interviews: [], offers: [] }
 
 export function useApplications() {
   const [snapshot, setSnapshot] = useState<Snapshot>(EMPTY)
@@ -91,6 +93,7 @@ export function useApplications() {
       interviews: current.interviews.filter(
         (interview) => interview.applicationId !== id,
       ),
+      offers: current.offers.filter((offer) => offer.applicationId !== id),
     }))
   }, [])
 
@@ -125,6 +128,37 @@ export function useApplications() {
     }))
   }, [])
 
+  const createOffer = useCallback(async (input: OfferInput) => {
+    const offer = await api.createOffer(input)
+    setSnapshot((current) => ({
+      ...current,
+      offers: [offer, ...current.offers],
+    }))
+    return offer
+  }, [])
+
+  const updateOffer = useCallback(
+    async (id: string, patch: Partial<OfferInput>) => {
+      const offer = await api.updateOffer(id, patch)
+      setSnapshot((current) => ({
+        ...current,
+        offers: current.offers.map((item) =>
+          item.id === id ? offer : item,
+        ),
+      }))
+      return offer
+    },
+    [],
+  )
+
+  const deleteOffer = useCallback(async (id: string) => {
+    await api.deleteOffer(id)
+    setSnapshot((current) => ({
+      ...current,
+      offers: current.offers.filter((offer) => offer.id !== id),
+    }))
+  }, [])
+
   const resetDemoData = useCallback(async () => {
     const fresh = await api.resetDemoData()
     setSnapshot(fresh)
@@ -133,6 +167,7 @@ export function useApplications() {
   return {
     applications: snapshot.applications,
     interviews: snapshot.interviews,
+    offers: snapshot.offers,
     loading,
     error,
     reload,
@@ -142,6 +177,9 @@ export function useApplications() {
     addInterview,
     updateInterview,
     deleteInterview,
+    createOffer,
+    updateOffer,
+    deleteOffer,
     resetDemoData,
   }
 }
@@ -149,4 +187,5 @@ export function useApplications() {
 export type ApplicationsStore = {
   applications: JobApplication[]
   interviews: Interview[]
+  offers: Offer[]
 }

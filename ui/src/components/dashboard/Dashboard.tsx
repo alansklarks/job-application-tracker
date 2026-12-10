@@ -10,7 +10,7 @@ import {
   formatTime,
   relativeDayLabel,
 } from '../../lib/format'
-import type { Interview, JobApplication, View } from '../../types'
+import type { Interview, JobApplication, Offer, View } from '../../types'
 import {
   INTERVIEW_TYPE_LABEL,
   STATUS_META,
@@ -26,6 +26,7 @@ import { ActivityBarChart } from './ActivityBarChart'
 interface DashboardProps {
   applications: JobApplication[]
   interviews: Interview[]
+  offers: Offer[]
   onNavigate: (view: View) => void
   onOpenApplication: (id: string) => void
 }
@@ -58,12 +59,13 @@ function StatCard({ label, value, hint, icon, tone }: StatCardProps) {
 export function Dashboard({
   applications,
   interviews,
+  offers,
   onNavigate,
   onOpenApplication,
 }: DashboardProps) {
   const stats = useMemo(
-    () => getDashboardStats(applications, interviews),
-    [applications, interviews],
+    () => getDashboardStats(applications, interviews, offers),
+    [applications, interviews, offers],
   )
   const activity = useMemo<WeekPoint[]>(
     () => weeklyActivity(applications),

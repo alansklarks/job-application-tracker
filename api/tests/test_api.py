@@ -9,9 +9,13 @@ def test_health_and_seeded_snapshot(client):
     body = snapshot.json()
     assert len(body["applications"]) == 10
     assert len(body["interviews"]) == 8
+    assert len(body["offers"]) == 1
     assert body["applications"][0]["appliedDate"]
     assert "workMode" in body["applications"][0]
     assert "applicationId" in body["interviews"][0]
+    assert body["offers"][0]["applicationId"] == "app-cobalt"
+    assert body["offers"][0]["status"] == "pending"
+    assert body["offers"][0]["deadline"]
 
 
 def test_application_crud(client, application_payload):
@@ -107,6 +111,116 @@ def test_interview_requires_existing_application(client):
     assert "Choose an application" in response.json()["detail"]
 
 
+def test_offer_crud(client, application_payload):
+    application = client.post("/api/applications", json=application_payload).json()
+    application_id = application["id"]
+
+    created = client.post(
+        "/api/offers",
+        json={
+            "applicationId": application_id,
+            "status": "pending",
+            "baseSalary": "$180,000",
+            "bonus": "10% annual target",
+            "equity": "0.05% options",
+            "receivedDate": "2026-01-20",
+            "deadline": "2026-02-15",
+            "notes": "Reviewing the written offer.",
+        },
+    )
+    assert created.status_code == 201
+    offer = created.json()
+    assert offer["id"].startswith("off-")
+    assert offer["applicationId"] == application_id
+    assert offer["status"] == "pending"
+    assert offer["baseSalary"] == "$180,000"
+    assert offer["createdAt"] == offer["updatedAt"]
+
+    listed = client.get(
+        "/api/offers", params={"applicationId": application_id}
+    )
+    assert listed.status_code == 200
+    assert len(listed.json()) == 1
+
+    patched = client.patch(
+        f"/api/offers/{offer['id']}",
+        json={"status": "accepted", "deadline": None},
+    )
+    assert patched.status_code == 200
+    assert patched.json()["status"] == "accepted"
+    assert patched.json()["deadline"] is None
+
+    accepted = client.get("/api/offers", params={"status": "accepted"})
+    assert accepted.status_code == 200
+    assert any(item["id"] == offer["id"] for item in accepted.json())
+
+    snapshot = client.get("/api/snapshot").json()
+    assert any(item["id"] == offer["id"] for item in snapshot["offers"])
+
+    deleted = client.delete(f"/api/offers/{offer['id']}")
+    assert deleted.status_code == 204
+    assert client.get(f"/api/offers/{offer['id']}").status_code == 404
+    assert client.get(f"/api/applications/{application_id}").status_code == 200
+
+
+def test_offer_requires_application_and_is_unique(client, application_payload):
+    missing = client.post(
+        "/api/offers",
+        json={
+            "applicationId": "missing-app",
+            "receivedDate": "2026-01-20",
+        },
+    )
+    assert missing.status_code == 400
+    assert "Choose an application" in missing.json()["detail"]
+
+    application = client.post("/api/applications", json=application_payload).json()
+    payload = {
+        "applicationId": application["id"],
+        "receivedDate": "2026-01-20",
+    }
+    assert client.post("/api/offers", json=payload).status_code == 201
+
+    duplicate = client.post("/api/offers", json=payload)
+    assert duplicate.status_code == 409
+    assert "already has an offer" in duplicate.json()["detail"]
+
+
+def test_offer_validation_and_cascade_delete(client, application_payload):
+    application = client.post("/api/applications", json=application_payload).json()
+    application_id = application["id"]
+
+    bad_date = client.post(
+        "/api/offers",
+        json={
+            "applicationId": application_id,
+            "receivedDate": "not-a-date",
+        },
+    )
+    assert bad_date.status_code == 422
+
+    created = client.post(
+        "/api/offers",
+        json={
+            "applicationId": application_id,
+            "receivedDate": "2026-01-20",
+        },
+    ).json()
+
+    null_field = client.patch(
+        f"/api/offers/{created['id']}", json={"baseSalary": None}
+    )
+    assert null_field.status_code == 422
+
+    missing = client.patch(
+        "/api/offers/does-not-exist", json={"status": "accepted"}
+    )
+    assert missing.status_code == 404
+
+    assert client.delete(f"/api/applications/{application_id}").status_code == 204
+    assert client.get(f"/api/offers/{created['id']}").status_code == 404
+
+
 def test_attachment_upload_and_delete(client):
     application = client.get("/api/applications").json()[0]
     application_id = application["id"]
@@ -161,3 +275,34 @@ def test_reset_restores_demo_data(client, application_payload):
     body = reset.json()
     assert len(body["applications"]) == 10
     assert len(body["interviews"]) == 8
+    assert len(body["offers"]) == 1
+
+
+def test_init_backfills_offers_for_existing_databases(tmp_path, monkeypatch):
+    monkeypatch.setenv("JOBTRACK_DB_PATH", str(tmp_path / "jobtrack.db"))
+
+    from app.database import SCHEMA, connect, init_db
+    from app.seed import seed_snapshot
+
+    connection = connect()
+    connection.executescript(SCHEMA)
+    seed_snapshot(connection)
+    connection.execute("DELETE FROM offers")
+    connection.execute(
+        "INSERT OR REPLACE INTO app_meta (key, value) VALUES (?, ?)",
+        ("seed_version", "1"),
+    )
+    connection.commit()
+    connection.close()
+
+    init_db()
+
+    connection = connect()
+    offers = connection.execute(
+        "SELECT application_id, status FROM offers"
+    ).fetchall()
+    connection.close()
+
+    assert len(offers) == 1
+    assert offers[0]["application_id"] == "app-cobalt"
+    assert offers[0]["status"] == "pending"
