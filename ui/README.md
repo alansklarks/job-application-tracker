@@ -13,7 +13,7 @@ A local-first job search CRM built with **React 19 + TypeScript + Vite** and bac
 - **Dashboard** — totals, active pipeline, upcoming interviews, offers, response rate, a status breakdown donut, an 8-week activity chart, upcoming interviews, and recently updated applications.
 - **Light / dark mode** — follows the system preference by default, can be toggled in the header, and is remembered across visits.
 - **Responsive layout** — full sidebar on desktop, bottom navigation on mobile.
-- **Accessible interactions** — keyboard-friendly modals and drawers, focus styles, ARIA labels, and reduced-motion support.
+- **Accessible interactions** — keyboard-friendly dialogs, focus styles, ARIA labels, and reduced-motion support.
 - **Local persistence** — the FastAPI service stores data in SQLite and seeds realistic demo applications on first run.
 
 ## Getting started
@@ -67,11 +67,11 @@ ui/
     ├── components/
     │   ├── Layout.tsx          # sidebar, top bar, mobile nav
     │   ├── Icons.tsx           # dependency-free icon set
-    │   ├── applications/       # list, form, detail drawer
+    │   ├── applications/       # list, form, detail dialog
     │   ├── dashboard/          # stats cards, donut, bar chart, lists
     │   ├── interviews/         # page, form, reusable interview row
     │   ├── offers/             # offers page and offer form
-    │   └── ui/                 # modal, drawer, badges, feedback, toast
+    │   └── ui/                 # modal, dialog, badges, feedback, toast
     ├── hooks/
     │   ├── useApplications.ts  # app state + API calls
     │   ├── useTheme.ts         # light/dark preference

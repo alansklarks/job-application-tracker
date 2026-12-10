@@ -3,13 +3,13 @@ import type { ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useLockBodyScroll } from '../../hooks/useLockBodyScroll'
 
-interface DrawerProps {
+interface DialogProps {
   label: string
   onClose: () => void
   children: ReactNode
 }
 
-export function Drawer({ label, onClose, children }: DrawerProps) {
+export function Dialog({ label, onClose, children }: DialogProps) {
   useLockBodyScroll()
 
   useEffect(() => {
@@ -22,14 +22,14 @@ export function Drawer({ label, onClose, children }: DrawerProps) {
 
   return createPortal(
     <div
-      className="overlay drawer-overlay"
+      className="overlay"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose()
       }}
     >
-      <aside className="drawer" role="dialog" aria-modal="true" aria-label={label}>
+      <div className="dialog" role="dialog" aria-modal="true" aria-label={label}>
         {children}
-      </aside>
+      </div>
     </div>,
     document.body,
   )

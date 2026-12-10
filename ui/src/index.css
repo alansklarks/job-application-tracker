@@ -1839,7 +1839,7 @@ svg {
   font-size: 0.7rem;
 }
 
-/* ---------------------------------- Drawer -------------------------------- */
+/* ---------------------------------- Dialog -------------------------------- */
 
 .overlay {
   position: fixed;
@@ -1912,46 +1912,43 @@ svg {
   background: var(--surface-2);
 }
 
-.drawer-overlay {
-  justify-content: flex-end;
-  padding: 0;
-}
-
-.drawer {
+.dialog {
   display: flex;
   flex-direction: column;
-  width: min(580px, 100%);
-  height: 100vh;
-  border-left: 1px solid var(--border);
+  width: min(900px, 100%);
+  max-height: calc(100vh - 64px);
+  margin: auto;
+  border: 1px solid var(--border);
+  border-radius: 18px;
   background: var(--surface);
   box-shadow: var(--shadow-lg);
-  animation: slide-in 0.24s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  animation: pop-in 0.2s cubic-bezier(0.22, 0.61, 0.36, 1) both;
 }
 
-.drawer-head {
+.detail-head {
   flex: 0 0 auto;
   padding: 20px 22px 16px;
   border-bottom: 1px solid var(--border);
 }
 
-.drawer-head-top {
+.detail-head-top {
   display: flex;
   align-items: flex-start;
   gap: 13px;
 }
 
-.drawer-heading {
+.detail-heading {
   flex: 1 1 auto;
   min-width: 0;
 }
 
-.drawer-company {
+.detail-company {
   color: var(--text-muted);
   font-size: 0.8rem;
   font-weight: 600;
 }
 
-.drawer-role {
+.detail-role {
   margin-top: 1px;
   font-size: 1.25rem;
   font-weight: 750;
@@ -1959,7 +1956,7 @@ svg {
   line-height: 1.25;
 }
 
-.drawer-badges {
+.detail-badges {
   display: flex;
   align-items: center;
   gap: 9px;
@@ -1967,23 +1964,24 @@ svg {
   margin-top: 8px;
 }
 
-.drawer-meta-text {
+.detail-meta-text {
   color: var(--text-muted);
   font-size: 0.73rem;
 }
 
-.drawer-close {
+.detail-close {
   margin: -4px -6px 0 0;
 }
 
-.drawer-actions {
+.detail-actions {
   display: flex;
   gap: 8px;
   margin-top: 14px;
 }
 
-.drawer-body {
+.detail-body {
   flex: 1 1 auto;
+  min-height: 0;
   padding: 18px 22px 28px;
   overflow-y: auto;
 }
@@ -2109,7 +2107,7 @@ svg {
   white-space: pre-wrap;
 }
 
-.drawer-foot {
+.detail-foot {
   padding-top: 20px;
   margin-top: 20px;
   border-top: 1px solid var(--border);
@@ -2117,7 +2115,7 @@ svg {
   font-size: 0.7rem;
 }
 
-.drawer-body .detail-section .interview-list {
+.detail-body .detail-section .interview-list {
   margin-top: 10px;
 }
 
@@ -2258,17 +2256,6 @@ svg {
   to {
     opacity: 1;
     transform: translateY(0) scale(1);
-  }
-}
-
-@keyframes slide-in {
-  from {
-    transform: translateX(24px);
-    opacity: 0.6;
-  }
-  to {
-    transform: translateX(0);
-    opacity: 1;
   }
 }
 
@@ -2500,8 +2487,8 @@ svg {
     display: none;
   }
 
-  .drawer-head,
-  .drawer-body,
+  .detail-head,
+  .detail-body,
   .modal-head,
   .modal-body,
   .modal-foot {
@@ -2537,7 +2524,8 @@ svg {
     padding: 12px;
   }
 
-  .modal {
+  .modal,
+  .dialog {
     max-height: calc(100vh - 24px);
   }
 

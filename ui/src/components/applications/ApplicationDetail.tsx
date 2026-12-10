@@ -18,7 +18,7 @@ import {
 } from '../../lib/format'
 import { getPastInterviews, getUpcomingInterviews } from '../../lib/stats'
 import { Icon } from '../Icons'
-import { Drawer } from '../ui/Drawer'
+import { Dialog } from '../ui/Dialog'
 import { Modal } from '../ui/Modal'
 import { CompanyAvatar } from '../ui/CompanyAvatar'
 import { StatusBadge } from '../ui/StatusBadge'
@@ -128,23 +128,23 @@ export function ApplicationDetail({
   }
 
   return (
-    <Drawer
+    <Dialog
       label={`${application.role} at ${application.company}`}
       onClose={onClose}
     >
-      <header className="drawer-head">
-        <div className="drawer-head-top">
+      <header className="detail-head">
+        <div className="detail-head-top">
           <CompanyAvatar
             company={application.company}
             status={application.status}
             size="lg"
           />
-          <div className="drawer-heading">
-            <p className="drawer-company">{application.company}</p>
-            <h2 className="drawer-role">{application.role}</h2>
-            <div className="drawer-badges">
+          <div className="detail-heading">
+            <p className="detail-company">{application.company}</p>
+            <h2 className="detail-role">{application.role}</h2>
+            <div className="detail-badges">
               <StatusBadge status={application.status} />
-              <span className="drawer-meta-text">
+              <span className="detail-meta-text">
                 {WORK_MODE_LABEL[application.workMode]}
                 {application.location ? ` · ${application.location}` : ''}
               </span>
@@ -152,7 +152,7 @@ export function ApplicationDetail({
           </div>
           <button
             type="button"
-            className="icon-btn icon-btn--plain drawer-close"
+            className="icon-btn icon-btn--plain detail-close"
             onClick={onClose}
             aria-label="Close details"
           >
@@ -160,7 +160,7 @@ export function ApplicationDetail({
           </button>
         </div>
 
-        <div className="drawer-actions">
+        <div className="detail-actions">
           <button
             type="button"
             className="btn btn-ghost btn-sm"
@@ -180,7 +180,7 @@ export function ApplicationDetail({
         </div>
       </header>
 
-      <div className="drawer-body">
+      <div className="detail-body">
         <div className="status-switcher">
           <label className="field field--inline">
             <span>Status</span>
@@ -399,7 +399,7 @@ export function ApplicationDetail({
           )}
         </section>
 
-        <footer className="drawer-foot">
+        <footer className="detail-foot">
           Added {formatDate(application.createdAt.slice(0, 10))} · Updated{' '}
           {formatDate(application.updatedAt.slice(0, 10))}
         </footer>
@@ -478,6 +478,6 @@ export function ApplicationDetail({
           ) : null}
         </Modal>
       ) : null}
-    </Drawer>
+    </Dialog>
   )
 }
