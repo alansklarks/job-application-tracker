@@ -6,7 +6,7 @@ FastAPI + SQLite service in `api/`.
 ## Layout
 
 ```text
-fastapi-test/
+job-application-tracker/
 ├── api/            # FastAPI service, SQLite schema, demo seed, tests
 └── ui/             # React + Vite single-page app
 ```
