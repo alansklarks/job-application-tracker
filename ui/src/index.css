@@ -781,20 +781,26 @@ svg {
 
 .donut {
   position: relative;
+  display: flex;
   flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  margin-inline: auto;
 }
 
 .donut svg {
+  display: block;
   width: 100%;
   height: 100%;
+  margin: auto;
 }
 
 .donut-segment {
-  transition: stroke-width 0.15s ease;
+  transition: opacity 0.15s ease;
 }
 
 .donut-segment:hover {
-  stroke-width: 26;
+  opacity: 0.82;
 }
 
 .donut-total {
