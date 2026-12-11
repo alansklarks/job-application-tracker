@@ -13,13 +13,34 @@ job-application-tracker/
 
 ## Screenshots
 
+### Light mode
+
 | Dashboard | Applications |
 | --- | --- |
-| ![Dashboard](docs/screenshots/dashboard.png) | ![Applications](docs/screenshots/applications.png) |
+| ![Dashboard in light mode](docs/screenshots/dashboard.png) | ![Applications in light mode](docs/screenshots/applications.png) |
 
 | Interviews | Offers |
 | --- | --- |
-| ![Interviews](docs/screenshots/interviews.png) | ![Offers](docs/screenshots/offers.png) |
+| ![Interviews in light mode](docs/screenshots/interviews.png) | ![Offers in light mode](docs/screenshots/offers.png) |
+
+### Dark mode
+
+| Dashboard | Applications |
+| --- | --- |
+| ![Dashboard in dark mode](docs/screenshots/dashboard-dark.png) | ![Applications in dark mode](docs/screenshots/applications-dark.png) |
+
+| Interviews | Offers |
+| --- | --- |
+| ![Interviews in dark mode](docs/screenshots/interviews-dark.png) | ![Offers in dark mode](docs/screenshots/offers-dark.png) |
+
+### Dialog views
+
+| View | Light | Dark |
+| --- | --- | --- |
+| Application details | ![Application details in light mode](docs/screenshots/dialog-application-detail.png) | ![Application details in dark mode](docs/screenshots/dialog-application-detail-dark.png) |
+| New application | ![New application dialog in light mode](docs/screenshots/dialog-new-application.png) | ![New application dialog in dark mode](docs/screenshots/dialog-new-application-dark.png) |
+| Schedule interview | ![Schedule interview dialog in light mode](docs/screenshots/dialog-schedule-interview.png) | ![Schedule interview dialog in dark mode](docs/screenshots/dialog-schedule-interview-dark.png) |
+| Record offer | ![Record offer dialog in light mode](docs/screenshots/dialog-record-offer.png) | ![Record offer dialog in dark mode](docs/screenshots/dialog-record-offer-dark.png) |
 
 ## Quick start
 
