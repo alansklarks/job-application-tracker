@@ -1,6 +1,18 @@
 # JobTrack — Job Application Tracker
 
-A local-first job search CRM built with **React 19 + TypeScript + Vite** and backed by the **FastAPI + SQLite** service in `../api`. Track applications, interviews, contacts, documents, and outcomes from one polished workspace with a light/dark theme.
+A local-first job search CRM built with **React 19 + TypeScript + Vite**, using **TanStack Query** for server state, **Zustand** for global UI state (theme), and **React Hook Form** for forms. It is backed by the **FastAPI + SQLite** service in `../api`. Track applications, interviews, contacts, documents, and outcomes from one polished workspace with a light/dark theme.
+
+## Tech stack
+
+- **React 19** — UI components
+- **TypeScript** — type safety
+- **Vite 8** — dev server and bundler
+- **TanStack Query** (`@tanstack/react-query`) — data fetching, caching, and mutations against the FastAPI backend
+- **Zustand** (`zustand`) — global state for the theme preference (persisted to `localStorage`)
+- **React Hook Form** (`react-hook-form`) — form handling for all entity forms
+- **D3** (`d3`) — dashboard charts (donut, activity bar)
+
+Styling is hand-written CSS with design tokens and light/dark themes; there is no CSS framework. Forms are managed by React Hook Form; data access goes through a TanStack Query client wrapping the FastAPI API in `src/lib/api.ts`.
 
 ## Features
 
