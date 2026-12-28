@@ -1,10 +1,8 @@
-import { useState } from 'react'
-import type { FormEvent } from 'react'
+import { useForm } from 'react-hook-form'
 import type {
   Interview,
   InterviewInput,
   InterviewStatus,
-  InterviewType,
   JobApplication,
 } from '../../types'
 import {
@@ -61,41 +59,32 @@ export function InterviewForm({
   onClose,
   onSubmit,
 }: InterviewFormProps) {
-  const [form, setForm] = useState<InterviewInput>(() =>
-    initial
+  const {
+    register,
+    handleSubmit,
+    formState: { isSubmitting, errors },
+    setError,
+  } = useForm<InterviewInput>({
+    defaultValues: initial
       ? fromInterview(initial)
       : createInput(applications, defaultApplicationId),
-  )
-  const [submitting, setSubmitting] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  })
 
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    if (submitting) return
-
-    if (!form.applicationId) {
-      setError('Choose an application for this interview.')
+  const onFormSubmit = async (data: InterviewInput) => {
+    if (!data.applicationId) {
+      setError('root', { message: 'Choose an application for this interview.' })
       return
     }
-
-    setSubmitting(true)
-    setError(null)
-
     try {
-      await onSubmit({
-        ...form,
-        notes: form.notes.trim(),
-      })
+      await onSubmit({ ...data, notes: data.notes.trim() })
     } catch (cause) {
-      setError(
-        cause instanceof Error
-          ? cause.message
-          : 'Could not save this interview.',
-      )
-    } finally {
-      setSubmitting(false)
+      setError('root', {
+        message: cause instanceof Error ? cause.message : 'Could not save this interview.',
+      })
     }
   }
+
+  const rootError = errors.root?.message
 
   return (
     <Modal
@@ -113,7 +102,7 @@ export function InterviewForm({
             type="button"
             className="btn btn-ghost"
             onClick={onClose}
-            disabled={submitting}
+            disabled={isSubmitting}
           >
             Cancel
           </button>
@@ -121,9 +110,9 @@ export function InterviewForm({
             type="submit"
             form={FORM_ID}
             className="btn btn-primary"
-            disabled={submitting || applications.length === 0}
+            disabled={isSubmitting || applications.length === 0}
           >
-            {submitting
+            {isSubmitting
               ? 'Saving…'
               : initial
                 ? 'Save changes'
@@ -132,10 +121,10 @@ export function InterviewForm({
         </>
       }
     >
-      <form id={FORM_ID} className="form" onSubmit={handleSubmit}>
-        {error ? (
+      <form id={FORM_ID} className="form" onSubmit={handleSubmit(onFormSubmit)}>
+        {rootError ? (
           <p className="form-error" role="alert">
-            {error}
+            {rootError}
           </p>
         ) : null}
 
@@ -147,18 +136,7 @@ export function InterviewForm({
 
         <label className="field">
           <span>Application *</span>
-          <select
-            className="select"
-            value={form.applicationId}
-            onChange={(event) =>
-              setForm((current) => ({
-                ...current,
-                applicationId: event.target.value,
-              }))
-            }
-            required
-            autoFocus
-          >
+          <select className="select" {...register('applicationId')} required autoFocus>
             {applications.map((application) => (
               <option key={application.id} value={application.id}>
                 {application.role} · {application.company}
@@ -170,45 +148,15 @@ export function InterviewForm({
         <div className="form-grid">
           <label className="field">
             <span>Date *</span>
-            <input
-              className="input"
-              type="date"
-              value={form.date}
-              onChange={(event) =>
-                setForm((current) => ({
-                  ...current,
-                  date: event.target.value,
-                }))
-              }
-              required
-            />
+            <input className="input" type="date" {...register('date')} required />
           </label>
           <label className="field">
             <span>Time</span>
-            <input
-              className="input"
-              type="time"
-              value={form.time}
-              onChange={(event) =>
-                setForm((current) => ({
-                  ...current,
-                  time: event.target.value,
-                }))
-              }
-            />
+            <input className="input" type="time" {...register('time')} />
           </label>
           <label className="field">
             <span>Type</span>
-            <select
-              className="select"
-              value={form.type}
-              onChange={(event) =>
-                setForm((current) => ({
-                  ...current,
-                  type: event.target.value as InterviewType,
-                }))
-              }
-            >
+            <select className="select" {...register('type')}>
               {INTERVIEW_TYPES.map((type) => (
                 <option key={type.value} value={type.value}>
                   {type.label}
@@ -218,16 +166,7 @@ export function InterviewForm({
           </label>
           <label className="field">
             <span>Status</span>
-            <select
-              className="select"
-              value={form.status}
-              onChange={(event) =>
-                setForm((current) => ({
-                  ...current,
-                  status: event.target.value as InterviewStatus,
-                }))
-              }
-            >
+            <select className="select" {...register('status')}>
               {INTERVIEW_STATUSES.map((status) => (
                 <option key={status} value={status}>
                   {INTERVIEW_STATUS_META[status].label}
@@ -242,13 +181,7 @@ export function InterviewForm({
           <textarea
             className="textarea"
             rows={4}
-            value={form.notes}
-            onChange={(event) =>
-              setForm((current) => ({
-                ...current,
-                notes: event.target.value,
-              }))
-            }
+            {...register('notes')}
             placeholder="Interviewers, format, prep notes…"
           />
         </label>

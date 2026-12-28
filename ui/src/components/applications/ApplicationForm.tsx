@@ -1,10 +1,9 @@
 import { useRef, useState } from 'react'
-import type { FormEvent } from 'react'
+import { useForm } from 'react-hook-form'
 import type {
   ApplicationInput,
   Attachment,
   JobApplication,
-  WorkMode,
 } from '../../types'
 import {
   APPLICATION_STATUSES,
@@ -78,11 +77,17 @@ export function ApplicationForm({
   onClose,
   onSubmit,
 }: ApplicationFormProps) {
-  const [form, setForm] = useState<ApplicationInput>(() =>
-    initial ? toInput(initial) : createEmptyInput(),
-  )
-  const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const {
+    register,
+    handleSubmit,
+    watch,
+    setValue,
+    formState: { isSubmitting },
+  } = useForm<ApplicationInput>({
+    defaultValues: initial ? toInput(initial) : createEmptyInput(),
+  })
+
   const [docError, setDocError] = useState<string | null>(null)
   const [emailOpen, setEmailOpen] = useState(false)
   const [emailDraft, setEmailDraft] = useState({
@@ -93,12 +98,8 @@ export function ApplicationForm({
   const [emailError, setEmailError] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
-  const update = <K extends keyof ApplicationInput>(
-    key: K,
-    value: ApplicationInput[K],
-  ) => {
-    setForm((current) => ({ ...current, [key]: value }))
-  }
+  const form = watch()
+  const attachments = form.attachments ?? []
 
   const handlePdfFile = (file?: File) => {
     if (!file) return
@@ -125,20 +126,17 @@ export function ApplicationForm({
         return
       }
 
-      setForm((current) => ({
-        ...current,
-        attachments: [
-          ...current.attachments,
-          {
-            id: uid('att'),
-            kind: 'pdf',
-            name: file.name,
-            size: file.size,
-            content,
-            addedAt: new Date().toISOString(),
-          },
-        ],
-      }))
+      setValue('attachments', [
+        ...attachments,
+        {
+          id: uid('att'),
+          kind: 'pdf',
+          name: file.name,
+          size: file.size,
+          content,
+          addedAt: new Date().toISOString(),
+        },
+      ])
     }
     reader.onerror = () => {
       setDocError('That file could not be read. Try another PDF.')
@@ -165,48 +163,36 @@ export function ApplicationForm({
       addedAt: new Date().toISOString(),
     }
 
-    setForm((current) => ({
-      ...current,
-      attachments: [...current.attachments, attachment],
-    }))
+    setValue('attachments', [...attachments, attachment])
     setEmailDraft({ from: '', subject: '', body: '' })
     setEmailError(null)
     setEmailOpen(false)
   }
 
   const removeAttachment = (id: string) => {
-    setForm((current) => ({
-      ...current,
-      attachments: current.attachments.filter(
-        (attachment) => attachment.id !== id,
-      ),
-    }))
+    setValue(
+      'attachments',
+      attachments.filter((attachment) => attachment.id !== id),
+    )
   }
 
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    if (submitting) return
-
-    if (!form.company.trim() || !form.role.trim()) {
+  const onFormSubmit = async (data: ApplicationInput) => {
+    if (!data.company.trim() || !data.role.trim()) {
       setError('Company and job title are required.')
       return
     }
-
-    setSubmitting(true)
-    setError(null)
-
     try {
       await onSubmit({
-        ...form,
-        company: form.company.trim(),
-        role: form.role.trim(),
-        location: form.location.trim(),
-        salary: form.salary.trim(),
-        url: form.url.trim(),
-        source: form.source.trim(),
-        contactName: form.contactName.trim(),
-        contactEmail: form.contactEmail.trim(),
-        notes: form.notes.trim(),
+        ...data,
+        company: data.company.trim(),
+        role: data.role.trim(),
+        location: data.location.trim(),
+        salary: data.salary.trim(),
+        url: data.url.trim(),
+        source: data.source.trim(),
+        contactName: data.contactName.trim(),
+        contactEmail: data.contactEmail.trim(),
+        notes: data.notes.trim(),
       })
     } catch (cause) {
       setError(
@@ -214,10 +200,9 @@ export function ApplicationForm({
           ? cause.message
           : 'Could not save this application.',
       )
-    } finally {
-      setSubmitting(false)
     }
   }
+
 
   return (
     <Modal
@@ -234,7 +219,7 @@ export function ApplicationForm({
             type="button"
             className="btn btn-ghost"
             onClick={onClose}
-            disabled={submitting}
+            disabled={isSubmitting}
           >
             Cancel
           </button>
@@ -242,9 +227,9 @@ export function ApplicationForm({
             type="submit"
             form={FORM_ID}
             className="btn btn-primary"
-            disabled={submitting}
+            disabled={isSubmitting}
           >
-            {submitting
+            {isSubmitting
               ? 'Saving…'
               : initial
                 ? 'Save changes'
@@ -253,7 +238,7 @@ export function ApplicationForm({
         </>
       }
     >
-      <form id={FORM_ID} className="form" onSubmit={handleSubmit}>
+      <form id={FORM_ID} className="form" onSubmit={handleSubmit(onFormSubmit)}>
         {error ? (
           <p className="form-error" role="alert">
             {error}
@@ -267,8 +252,7 @@ export function ApplicationForm({
               <span>Company name *</span>
               <input
                 className="input"
-                value={form.company}
-                onChange={(event) => update('company', event.target.value)}
+                {...register('company')}
                 placeholder="e.g. Northwind Labs"
                 required
                 autoFocus
@@ -278,8 +262,7 @@ export function ApplicationForm({
               <span>Job title *</span>
               <input
                 className="input"
-                value={form.role}
-                onChange={(event) => update('role', event.target.value)}
+                {...register('role')}
                 placeholder="e.g. Senior Frontend Engineer"
                 required
               />
@@ -289,8 +272,7 @@ export function ApplicationForm({
               <input
                 className="input"
                 type="url"
-                value={form.url}
-                onChange={(event) => update('url', event.target.value)}
+                {...register('url')}
                 placeholder="https://company.com/jobs/role"
               />
             </label>
@@ -299,8 +281,7 @@ export function ApplicationForm({
               <input
                 className="input"
                 list="application-sources"
-                value={form.source}
-                onChange={(event) => update('source', event.target.value)}
+                {...register('source')}
                 placeholder="Where did you find it?"
               />
               <datalist id="application-sources">
@@ -311,13 +292,7 @@ export function ApplicationForm({
             </label>
             <label className="field">
               <span>Work mode</span>
-              <select
-                className="select"
-                value={form.workMode}
-                onChange={(event) =>
-                  update('workMode', event.target.value as WorkMode)
-                }
-              >
+              <select className="select" {...register('workMode')}>
                 {WORK_MODES.map((mode) => (
                   <option key={mode.value} value={mode.value}>
                     {mode.label}
@@ -333,16 +308,7 @@ export function ApplicationForm({
           <div className="form-grid">
             <label className="field">
               <span>Status</span>
-              <select
-                className="select"
-                value={form.status}
-                onChange={(event) =>
-                  update(
-                    'status',
-                    event.target.value as ApplicationInput['status'],
-                  )
-                }
-              >
+              <select className="select" {...register('status')}>
                 {APPLICATION_STATUSES.map((status) => (
                   <option key={status} value={status}>
                     {STATUS_META[status].label}
@@ -352,50 +318,23 @@ export function ApplicationForm({
             </label>
             <label className="field">
               <span>{form.status === 'wishlist' ? 'Added on' : 'Applied on'} *</span>
-              <input
-                className="input"
-                type="date"
-                value={form.appliedDate}
-                onChange={(event) => update('appliedDate', event.target.value)}
-                required
-              />
+              <input className="input" type="date" {...register('appliedDate')} required />
             </label>
             <label className="field">
               <span>Location</span>
-              <input
-                className="input"
-                value={form.location}
-                onChange={(event) => update('location', event.target.value)}
-                placeholder="City, state, or region"
-              />
+              <input className="input" {...register('location')} placeholder="City, state, or region" />
             </label>
             <label className="field">
               <span>Salary range</span>
-              <input
-                className="input"
-                value={form.salary}
-                onChange={(event) => update('salary', event.target.value)}
-                placeholder="e.g. $140k – $170k"
-              />
+              <input className="input" {...register('salary')} placeholder="e.g. $140k – $170k" />
             </label>
             <label className="field">
               <span>Contact name</span>
-              <input
-                className="input"
-                value={form.contactName}
-                onChange={(event) => update('contactName', event.target.value)}
-                placeholder="Recruiter or hiring manager"
-              />
+              <input className="input" {...register('contactName')} placeholder="Recruiter or hiring manager" />
             </label>
             <label className="field">
               <span>Contact email</span>
-              <input
-                className="input"
-                type="email"
-                value={form.contactEmail}
-                onChange={(event) => update('contactEmail', event.target.value)}
-                placeholder="name@company.com"
-              />
+              <input className="input" type="email" {...register('contactEmail')} placeholder="name@company.com" />
             </label>
           </div>
         </fieldset>
@@ -516,9 +455,9 @@ export function ApplicationForm({
             </div>
           ) : null}
 
-          {form.attachments.length > 0 ? (
+          {attachments.length > 0 ? (
             <ul className="attach-list">
-              {form.attachments.map((attachment) => (
+              {attachments.map((attachment) => (
                 <li key={attachment.id} className="attach-item">
                   <span className="attach-icon">
                     <Icon
@@ -562,8 +501,7 @@ export function ApplicationForm({
             <textarea
               className="textarea"
               rows={4}
-              value={form.notes}
-              onChange={(event) => update('notes', event.target.value)}
+              {...register('notes')}
               placeholder="Interview prep, follow-up reminders, feedback, salary notes…"
             />
           </label>

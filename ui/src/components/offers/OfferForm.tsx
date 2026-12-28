@@ -1,10 +1,9 @@
-import { useMemo, useState } from 'react'
-import type { FormEvent } from 'react'
+import { useMemo } from 'react'
+import { useForm } from 'react-hook-form'
 import type {
   JobApplication,
   Offer,
   OfferInput,
-  OfferStatus,
 } from '../../types'
 import { OFFER_STATUSES, OFFER_STATUS_META } from '../../types'
 import { todayISO } from '../../lib/format'
@@ -67,13 +66,20 @@ export function OfferForm({
   onClose,
   onSubmit,
 }: OfferFormProps) {
-  const [form, setForm] = useState<OfferInput>(() =>
-    initial
+  const {
+    register,
+    handleSubmit,
+    watch,
+    setValue,
+    formState: { isSubmitting, errors },
+    setError,
+  } = useForm<OfferInput>({
+    defaultValues: initial
       ? fromOffer(initial)
       : createInput(applications, offers, defaultApplicationId),
-  )
-  const [submitting, setSubmitting] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  })
+
+  const form = watch()
 
   const takenApplicationIds = useMemo(
     () => new Set(offers.map((offer) => offer.applicationId)),
@@ -90,42 +96,28 @@ export function OfferForm({
     [applications, form.applicationId, takenApplicationIds],
   )
 
-  const update = <K extends keyof OfferInput>(
-    key: K,
-    value: OfferInput[K],
-  ) => {
-    setForm((current) => ({ ...current, [key]: value }))
-  }
-
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    if (submitting) return
-
-    if (!form.applicationId) {
-      setError('Choose an application for this offer.')
+  const onFormSubmit = async (data: OfferInput) => {
+    if (!data.applicationId) {
+      setError('root', { message: 'Choose an application for this offer.' })
       return
     }
-
-    setSubmitting(true)
-    setError(null)
-
     try {
       await onSubmit({
-        ...form,
-        baseSalary: form.baseSalary.trim(),
-        bonus: form.bonus.trim(),
-        equity: form.equity.trim(),
-        deadline: form.deadline || null,
-        notes: form.notes.trim(),
+        ...data,
+        baseSalary: data.baseSalary.trim(),
+        bonus: data.bonus.trim(),
+        equity: data.equity.trim(),
+        deadline: data.deadline || null,
+        notes: data.notes.trim(),
       })
     } catch (cause) {
-      setError(
-        cause instanceof Error ? cause.message : 'Could not save this offer.',
-      )
-    } finally {
-      setSubmitting(false)
+      setError('root', {
+        message: cause instanceof Error ? cause.message : 'Could not save this offer.',
+      })
     }
   }
+
+  const rootError = errors.root?.message
 
   return (
     <Modal
@@ -142,7 +134,7 @@ export function OfferForm({
             type="button"
             className="btn btn-ghost"
             onClick={onClose}
-            disabled={submitting}
+            disabled={isSubmitting}
           >
             Cancel
           </button>
@@ -150,9 +142,9 @@ export function OfferForm({
             type="submit"
             form={FORM_ID}
             className="btn btn-primary"
-            disabled={submitting || !form.applicationId}
+            disabled={isSubmitting || !form.applicationId}
           >
-            {submitting
+            {isSubmitting
               ? 'Saving…'
               : initial
                 ? 'Save changes'
@@ -161,10 +153,10 @@ export function OfferForm({
         </>
       }
     >
-      <form id={FORM_ID} className="form" onSubmit={handleSubmit}>
-        {error ? (
+      <form id={FORM_ID} className="form" onSubmit={handleSubmit(onFormSubmit)}>
+        {rootError ? (
           <p className="form-error" role="alert">
-            {error}
+            {rootError}
           </p>
         ) : null}
 
@@ -186,7 +178,7 @@ export function OfferForm({
           <select
             className="select"
             value={form.applicationId}
-            onChange={(event) => update('applicationId', event.target.value)}
+            onChange={(event) => setValue('applicationId', event.target.value)}
             required
             autoFocus
           >
@@ -204,13 +196,7 @@ export function OfferForm({
         <div className="form-grid">
           <label className="field">
             <span>Status</span>
-            <select
-              className="select"
-              value={form.status}
-              onChange={(event) =>
-                update('status', event.target.value as OfferStatus)
-              }
-            >
+            <select className="select" {...register('status')}>
               {OFFER_STATUSES.map((status) => (
                 <option key={status} value={status}>
                   {OFFER_STATUS_META[status].label}
@@ -220,40 +206,19 @@ export function OfferForm({
           </label>
           <label className="field">
             <span>Received *</span>
-            <input
-              className="input"
-              type="date"
-              value={form.receivedDate}
-              onChange={(event) => update('receivedDate', event.target.value)}
-              required
-            />
+            <input className="input" type="date" {...register('receivedDate')} required />
           </label>
           <label className="field">
             <span>Base salary</span>
-            <input
-              className="input"
-              value={form.baseSalary}
-              onChange={(event) => update('baseSalary', event.target.value)}
-              placeholder="$150,000"
-            />
+            <input className="input" {...register('baseSalary')} placeholder="$150,000" />
           </label>
           <label className="field">
             <span>Bonus</span>
-            <input
-              className="input"
-              value={form.bonus}
-              onChange={(event) => update('bonus', event.target.value)}
-              placeholder="10% annual target"
-            />
+            <input className="input" {...register('bonus')} placeholder="10% annual target" />
           </label>
           <label className="field">
             <span>Equity</span>
-            <input
-              className="input"
-              value={form.equity}
-              onChange={(event) => update('equity', event.target.value)}
-              placeholder="0.05% options"
-            />
+            <input className="input" {...register('equity')} placeholder="0.05% options" />
           </label>
           <label className="field">
             <span>Deadline</span>
@@ -261,9 +226,7 @@ export function OfferForm({
               className="input"
               type="date"
               value={form.deadline ?? ''}
-              onChange={(event) =>
-                update('deadline', event.target.value || null)
-              }
+              onChange={(event) => setValue('deadline', event.target.value || null)}
             />
           </label>
         </div>
@@ -273,8 +236,7 @@ export function OfferForm({
           <textarea
             className="textarea"
             rows={4}
-            value={form.notes}
-            onChange={(event) => update('notes', event.target.value)}
+            {...register('notes')}
             placeholder="Negotiation points, start date, questions to ask…"
           />
         </label>
