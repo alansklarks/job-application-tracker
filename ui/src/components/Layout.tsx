@@ -10,6 +10,7 @@ const VIEW_ICONS: Record<View, IconName> = {
   dashboard: 'dashboard',
   applications: 'briefcase',
   interviews: 'calendar',
+  contacts: 'users',
   offers: 'trophy',
 }
 
@@ -17,6 +18,7 @@ const VIEW_LABELS: Record<View, string> = {
   dashboard: 'Dashboard',
   applications: 'Applications',
   interviews: 'Interviews',
+  contacts: 'Contacts',
   offers: 'Offers',
 }
 
@@ -33,6 +35,7 @@ interface LayoutProps {
   applicationCount: number
   upcomingCount: number
   offerCount: number
+  contactCount: number
   children: ReactNode
 }
 
@@ -49,6 +52,7 @@ export function Layout({
   applicationCount,
   upcomingCount,
   offerCount,
+  contactCount,
   children,
 }: LayoutProps) {
   const [confirmingAction, setConfirmingAction] = useState<
@@ -59,6 +63,7 @@ export function Layout({
     applications: applicationCount,
     interviews: upcomingCount,
     offers: offerCount,
+    contacts: contactCount,
   }
 
   const nextThemeLabel = theme === 'dark' ? 'light' : 'dark'

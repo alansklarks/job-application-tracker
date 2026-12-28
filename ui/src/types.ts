@@ -1,4 +1,9 @@
-export type View = 'dashboard' | 'applications' | 'interviews' | 'offers'
+export type View =
+  | 'dashboard'
+  | 'applications'
+  | 'interviews'
+  | 'offers'
+  | 'contacts'
 
 export type ApplicationStatus =
   | 'wishlist'
@@ -93,6 +98,29 @@ export interface Offer {
 }
 
 export type OfferInput = Omit<Offer, 'id' | 'createdAt' | 'updatedAt'>
+
+export interface Contact {
+  id: string
+  applicationId: string
+  name: string
+  role: string
+  email: string
+  phone: string
+  company: string
+  notes: string
+  createdAt: string
+  updatedAt: string
+}
+
+export type ContactInput = Omit<Contact, 'id' | 'createdAt' | 'updatedAt'>
+
+export const CONTACT_ROLE_SUGGESTIONS = [
+  'Recruiter',
+  'Technical Recruiter',
+  'Hiring Manager',
+  'Team Lead',
+  'Other',
+]
 
 export interface Snapshot {
   applications: JobApplication[]

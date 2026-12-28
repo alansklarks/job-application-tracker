@@ -9,6 +9,8 @@ import { InterviewsPage } from './components/interviews/InterviewsPage'
 import { InterviewForm } from './components/interviews/InterviewForm'
 import { OffersPage } from './components/offers/OffersPage'
 import { OfferForm } from './components/offers/OfferForm'
+import { ContactsPage } from './components/contacts/ContactsPage'
+import { ContactForm } from './components/contacts/ContactForm'
 import { ErrorState, LoadingState } from './components/ui/Feedback'
 import { Toast } from './components/ui/Toast'
 import type { ToastData } from './components/ui/Toast'
@@ -18,6 +20,8 @@ import { isView, VIEW_META } from './lib/navigation'
 import { getUpcomingInterviews } from './lib/stats'
 import type {
   ApplicationInput,
+  Contact,
+  ContactInput,
   Interview,
   InterviewInput,
   JobApplication,
@@ -39,6 +43,7 @@ function App() {
     applications,
     interviews,
     offers,
+    contacts,
     loading,
     error,
     reload,
@@ -51,6 +56,9 @@ function App() {
     createOffer,
     updateOffer,
     deleteOffer,
+    createContact,
+    updateContact,
+    deleteContact,
     resetDemoData,
     deleteDemoData,
   } = useApplications()
@@ -65,6 +73,10 @@ function App() {
   } | null>(null)
   const [offerEditor, setOfferEditor] = useState<{
     offer: Offer | null
+    applicationId?: string
+  } | null>(null)
+  const [contactEditor, setContactEditor] = useState<{
+    contact: Contact | null
     applicationId?: string
   } | null>(null)
   const [toast, setToast] = useState<ToastData | null>(null)
@@ -271,6 +283,44 @@ function App() {
     [deleteOffer, notify],
   )
 
+  const handleAddContact = useCallback((applicationId?: string) => {
+    setContactEditor({ contact: null, applicationId })
+  }, [])
+
+  const handleEditContact = useCallback((contact: Contact) => {
+    setContactEditor({ contact })
+  }, [])
+
+  const handleSaveContact = useCallback(
+    async (input: ContactInput) => {
+      if (contactEditor?.contact) {
+        await updateContact(contactEditor.contact.id, input)
+        notify('Contact updated.')
+      } else {
+        await createContact(input)
+        notify('Contact added.')
+      }
+      setContactEditor(null)
+    },
+    [contactEditor, updateContact, createContact, notify],
+  )
+
+  const handleDeleteContact = useCallback(
+    async (contact: Contact) => {
+      try {
+        await deleteContact(contact.id)
+        notify('Contact removed.')
+      } catch (cause) {
+        notify(
+          cause instanceof Error ? cause.message : 'Could not remove contact.',
+          'error',
+        )
+        throw cause
+      }
+    },
+    [deleteContact, notify],
+  )
+
   const handleResetData = useCallback(async () => {
     setResetting(true)
     try {
@@ -339,6 +389,18 @@ function App() {
         onToggleInterview={handleToggleInterview}
       />
     )
+  } else if (view === 'contacts') {
+    content = (
+      <ContactsPage
+        applications={applications}
+        contacts={contacts}
+        onAddContact={handleAddContact}
+        onEditContact={handleEditContact}
+        onDeleteContact={handleDeleteContact}
+        onOpenApplication={openApplication}
+        onNavigate={navigate}
+      />
+    )
   } else {
     content = (
       <OffersPage
@@ -368,6 +430,7 @@ function App() {
         applicationCount={applications.length}
         upcomingCount={upcomingCount}
         offerCount={offerCount}
+        contactCount={contacts.length}
       >
         {content}
       </Layout>
@@ -375,11 +438,15 @@ function App() {
       {selectedApplication ? (
         <ApplicationDetail
           application={selectedApplication}
+          contacts={contacts}
           interviews={interviews}
           onClose={() => setSelectedId(null)}
           onEdit={handleEditApplication}
           onUpdate={updateApplication}
           onDelete={handleDeleteApplication}
+          onAddContact={handleAddContact}
+          onEditContact={handleEditContact}
+          onDeleteContact={handleDeleteContact}
           onAddInterview={handleAddInterview}
           onEditInterview={handleEditInterview}
           onDeleteInterview={handleDeleteInterview}
@@ -413,6 +480,16 @@ function App() {
           defaultApplicationId={offerEditor.applicationId}
           onClose={() => setOfferEditor(null)}
           onSubmit={handleSaveOffer}
+        />
+      ) : null}
+
+      {contactEditor ? (
+        <ContactForm
+          applications={applications}
+          initial={contactEditor.contact}
+          defaultApplicationId={contactEditor.applicationId}
+          onClose={() => setContactEditor(null)}
+          onSubmit={handleSaveContact}
         />
       ) : null}
 

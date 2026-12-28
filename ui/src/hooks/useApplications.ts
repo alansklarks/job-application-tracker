@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react'
 import * as api from '../lib/api'
 import type {
   ApplicationInput,
+  Contact,
+  ContactInput,
   Interview,
   InterviewInput,
   JobApplication,
@@ -14,14 +16,24 @@ const EMPTY: Snapshot = { applications: [], interviews: [], offers: [] }
 
 export function useApplications() {
   const [snapshot, setSnapshot] = useState<Snapshot>(EMPTY)
+  const [contacts, setContacts] = useState<Contact[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+
+  const load = useCallback(async () => {
+    const [nextSnapshot, nextContacts] = await Promise.all([
+      api.fetchSnapshot(),
+      api.fetchContacts(),
+    ])
+    setSnapshot(nextSnapshot)
+    setContacts(nextContacts)
+  }, [])
 
   const reload = useCallback(async () => {
     setLoading(true)
     setError(null)
     try {
-      setSnapshot(await api.fetchSnapshot())
+      await load()
     } catch (cause) {
       setError(
         cause instanceof Error
@@ -31,16 +43,20 @@ export function useApplications() {
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [load])
 
   useEffect(() => {
     let active = true
 
-    const load = async () => {
+    const loadInitial = async () => {
       try {
-        const snapshot = await api.fetchSnapshot()
+        const [nextSnapshot, nextContacts] = await Promise.all([
+          api.fetchSnapshot(),
+          api.fetchContacts(),
+        ])
         if (!active) return
-        setSnapshot(snapshot)
+        setSnapshot(nextSnapshot)
+        setContacts(nextContacts)
         setError(null)
       } catch (cause) {
         if (!active) return
@@ -54,7 +70,7 @@ export function useApplications() {
       }
     }
 
-    void load()
+    void loadInitial()
     return () => {
       active = false
     }
@@ -95,6 +111,9 @@ export function useApplications() {
       ),
       offers: current.offers.filter((offer) => offer.applicationId !== id),
     }))
+    setContacts((current) =>
+      current.filter((contact) => contact.applicationId !== id),
+    )
   }, [])
 
   const addInterview = useCallback(async (input: InterviewInput) => {
@@ -159,20 +178,47 @@ export function useApplications() {
     }))
   }, [])
 
+  const createContact = useCallback(async (input: ContactInput) => {
+    const contact = await api.createContact(input)
+    setContacts((current) => [contact, ...current])
+    return contact
+  }, [])
+
+  const updateContact = useCallback(
+    async (id: string, patch: Partial<ContactInput>) => {
+      const contact = await api.updateContact(id, patch)
+      setContacts((current) =>
+        current.map((item) => (item.id === id ? contact : item)),
+      )
+      return contact
+    },
+    [],
+  )
+
+  const deleteContact = useCallback(async (id: string) => {
+    await api.deleteContact(id)
+    setContacts((current) => current.filter((item) => item.id !== id))
+  }, [])
+
   const resetDemoData = useCallback(async () => {
     const fresh = await api.resetDemoData()
+    const nextContacts = await api.fetchContacts()
     setSnapshot(fresh)
+    setContacts(nextContacts)
   }, [])
 
   const deleteDemoData = useCallback(async () => {
     const fresh = await api.deleteDemoData()
+    const nextContacts = await api.fetchContacts()
     setSnapshot(fresh)
+    setContacts(nextContacts)
   }, [])
 
   return {
     applications: snapshot.applications,
     interviews: snapshot.interviews,
     offers: snapshot.offers,
+    contacts,
     loading,
     error,
     reload,
@@ -185,6 +231,9 @@ export function useApplications() {
     createOffer,
     updateOffer,
     deleteOffer,
+    createContact,
+    updateContact,
+    deleteContact,
     resetDemoData,
     deleteDemoData,
   }
@@ -194,4 +243,5 @@ export type ApplicationsStore = {
   applications: JobApplication[]
   interviews: Interview[]
   offers: Offer[]
+  contacts: Contact[]
 }

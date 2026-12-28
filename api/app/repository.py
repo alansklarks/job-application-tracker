@@ -17,6 +17,9 @@ from .models import (
     ApplicationCreate,
     ApplicationUpdate,
     Attachment,
+    Contact,
+    ContactCreate,
+    ContactUpdate,
     Interview,
     InterviewCreate,
     InterviewUpdate,
@@ -58,6 +61,16 @@ OFFER_WRITE_FIELDS = (
     "equity",
     "received_date",
     "deadline",
+    "notes",
+)
+
+CONTACT_WRITE_FIELDS = (
+    "application_id",
+    "name",
+    "role",
+    "email",
+    "phone",
+    "company",
     "notes",
 )
 
@@ -497,6 +510,117 @@ def update_offer(
     return get_offer(conn, offer_id)
 
 
+def _contact_from_row(row: sqlite3.Row) -> Contact:
+    return Contact(
+        id=row["id"],
+        application_id=row["application_id"],
+        name=row["name"],
+        role=row["role"],
+        email=row["email"],
+        phone=row["phone"],
+        company=row["company"],
+        notes=row["notes"],
+        created_at=row["created_at"],
+        updated_at=row["updated_at"],
+    )
+
+
+def list_contacts(
+    conn: sqlite3.Connection, application_id: str | None = None
+) -> list[Contact]:
+    if application_id:
+        rows = conn.execute(
+            """
+            SELECT * FROM contacts
+            WHERE application_id = ?
+            ORDER BY created_at DESC, id ASC
+            """,
+            (application_id,),
+        ).fetchall()
+    else:
+        rows = conn.execute(
+            "SELECT * FROM contacts ORDER BY created_at DESC, id ASC"
+        ).fetchall()
+    return [_contact_from_row(row) for row in rows]
+
+
+def get_contact(conn: sqlite3.Connection, contact_id: str) -> Contact | None:
+    row = conn.execute(
+        "SELECT * FROM contacts WHERE id = ?", (contact_id,)
+    ).fetchone()
+    return _contact_from_row(row) if row else None
+
+
+def create_contact(
+    conn: sqlite3.Connection, payload: ContactCreate
+) -> Contact | None:
+    if not _application_exists(conn, payload.application_id):
+        return None
+
+    contact_id = new_id("ctc")
+    timestamp = now_iso()
+    conn.execute(
+        """
+        INSERT INTO contacts
+            (id, application_id, name, role, email, phone, company, notes,
+             created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """,
+        (
+            contact_id,
+            payload.application_id,
+            payload.name,
+            payload.role,
+            payload.email,
+            payload.phone,
+            payload.company,
+            payload.notes,
+            timestamp,
+            timestamp,
+        ),
+    )
+    return get_contact(conn, contact_id)
+
+
+def update_contact(
+    conn: sqlite3.Connection,
+    contact_id: str,
+    payload: ContactUpdate,
+) -> Contact | None:
+    if get_contact(conn, contact_id) is None:
+        return None
+
+    fields_set = payload.model_fields_set
+    updates: dict[str, Any] = {}
+
+    for field in CONTACT_WRITE_FIELDS:
+        if field not in fields_set:
+            continue
+        value = getattr(payload, field)
+        if value is None:
+            raise ValueError(f"{field} cannot be null.")
+        if field == "application_id" and not _application_exists(
+            conn, str(value)
+        ):
+            raise LookupError("application")
+        updates[field] = value
+
+    if updates:
+        updates["updated_at"] = now_iso()
+        assignments = ", ".join(f'"{column}" = ?' for column in updates)
+        conn.execute(
+            f"UPDATE contacts SET {assignments} WHERE id = ?",
+            (*updates.values(), contact_id),
+        )
+
+    return get_contact(conn, contact_id)
+
+
+def delete_contact(conn: sqlite3.Connection, contact_id: str) -> bool:
+    cursor = conn.execute("DELETE FROM contacts WHERE id = ?", (contact_id,))
+    return cursor.rowcount > 0
+
+
 def delete_offer(conn: sqlite3.Connection, offer_id: str) -> bool:
     cursor = conn.execute("DELETE FROM offers WHERE id = ?", (offer_id,))
     return cursor.rowcount > 0
@@ -518,7 +642,8 @@ def reset_demo_data(conn: sqlite3.Connection) -> Snapshot:
 
 
 def clear_demo_data(conn: sqlite3.Connection) -> Snapshot:
-    """Remove every application, interview, attachment, and offer."""
+    """Remove every application, interview, attachment, contact, and offer."""
+    conn.execute("DELETE FROM contacts")
     conn.execute("DELETE FROM offers")
     conn.execute("DELETE FROM interviews")
     conn.execute("DELETE FROM attachments")

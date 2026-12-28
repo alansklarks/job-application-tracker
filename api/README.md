@@ -48,7 +48,7 @@ variables directly; nothing loads `.env` automatically.
 | Method | Path | Purpose |
 | --- | --- | --- |
 | `GET` | `/api/health` | Health check. |
-| `GET` | `/api/snapshot` | Applications, interviews, and offers in one response. |
+| `GET` | `/api/snapshot` | Applications, interviews, and offers in one response (contacts are listed separately). |
 | `GET` | `/api/applications` | List applications. |
 | `GET` | `/api/applications/{id}` | Fetch one application. |
 | `POST` | `/api/applications` | Create an application. |
@@ -66,6 +66,11 @@ variables directly; nothing loads `.env` automatically.
 | `POST` | `/api/offers` | Record an offer for an application. |
 | `PATCH` | `/api/offers/{id}` | Partial update, including decision status and deadline. |
 | `DELETE` | `/api/offers/{id}` | Delete an offer. |
+| `GET` | `/api/contacts` | List contacts; optional `?applicationId=...`. |
+| `GET` | `/api/contacts/{id}` | Fetch one contact. |
+| `POST` | `/api/contacts` | Add a recruiter or hiring manager for an application. |
+| `PATCH` | `/api/contacts/{id}` | Partial update of a contact. |
+| `DELETE` | `/api/contacts/{id}` | Delete a contact. |
 | `POST` | `/api/demo/reset` | Restore the demo snapshot. |
 | `DELETE` | `/api/demo/data` | Delete all applications, interviews, and offers. |
 
@@ -75,7 +80,8 @@ JSON uses the same camelCase field names as `ui/src/types.ts`.
 
 - SQLite runs with foreign keys and WAL enabled. Deleting an application cascades to its interviews, attachments, and offer.
 - Each application can have at most one offer. Offers track base salary, bonus, equity, received date, deadline, notes, and a decision status (`pending`, `negotiating`, `accepted`, `declined`, `expired`).
-- On startup, applications already in the `offer` stage are backfilled with a pending offer record once, so existing databases surface on the Offers page without a demo reset.
+- Contacts are the recruiters and hiring managers tied to an application. Deleting an application cascades to its contacts, and contacts can be added, edited, or deleted independently.
+- On startup, applications already in the `offer` stage are backfilled with a pending offer record once, and applications with contact details are backfilled into contacts once, so existing databases surface the new records without a demo reset.
 - PDF uploads are stored as base64 data URLs in SQLite. That keeps local setup
   dependency-free; object storage can replace the `content` column later without changing the API shape.
 - The database is seeded once. `POST /api/demo/reset` explicitly restores the

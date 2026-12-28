@@ -63,6 +63,23 @@ CREATE TABLE IF NOT EXISTS interviews (
 CREATE INDEX IF NOT EXISTS idx_interviews_application
     ON interviews(application_id);
 
+CREATE TABLE IF NOT EXISTS contacts (
+    id TEXT PRIMARY KEY,
+    application_id TEXT NOT NULL
+        REFERENCES applications(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    role TEXT NOT NULL DEFAULT '',
+    email TEXT NOT NULL DEFAULT '',
+    phone TEXT NOT NULL DEFAULT '',
+    company TEXT NOT NULL DEFAULT '',
+    notes TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_contacts_application
+    ON contacts(application_id);
+
 CREATE TABLE IF NOT EXISTS offers (
     id TEXT PRIMARY KEY,
     application_id TEXT NOT NULL UNIQUE
@@ -149,6 +166,46 @@ def _backfill_offers(connection: sqlite3.Connection) -> None:
         )
 
 
+def _backfill_contacts(connection: sqlite3.Connection) -> None:
+    """Create contact records from application contact fields, once."""
+    from .repository import new_id, now_iso
+
+    rows = connection.execute(
+        """
+        SELECT *
+        FROM applications
+        WHERE (contact_name != '' OR contact_email != '')
+          AND id NOT IN (SELECT application_id FROM contacts)
+        ORDER BY created_at ASC, id ASC
+        """
+    ).fetchall()
+
+    for row in rows:
+        timestamp = now_iso()
+        name = (
+            row["contact_name"].strip()
+            or row["contact_email"].strip().split("@")[0].strip()
+            or "Unknown contact"
+        )
+        connection.execute(
+            """
+            INSERT INTO contacts
+                (id, application_id, name, role, email, phone, company, notes,
+                 created_at, updated_at)
+            VALUES (?, ?, ?, 'Recruiter', ?, '', ?, '', ?, ?)
+            """,
+            (
+                new_id("ctc"),
+                row["id"],
+                name,
+                row["contact_email"],
+                row["company"],
+                timestamp,
+                timestamp,
+            ),
+        )
+
+
 def init_db() -> None:
     """Create the schema and seed demo data exactly once."""
     connection = connect()
@@ -175,6 +232,16 @@ def init_db() -> None:
             connection.execute(
                 "INSERT OR REPLACE INTO app_meta (key, value) VALUES (?, ?)",
                 ("offers_backfill_version", "1"),
+            )
+
+        migrated = connection.execute(
+            "SELECT value FROM app_meta WHERE key = 'contacts_backfill_version'"
+        ).fetchone()
+        if migrated is None:
+            _backfill_contacts(connection)
+            connection.execute(
+                "INSERT OR REPLACE INTO app_meta (key, value) VALUES (?, ?)",
+                ("contacts_backfill_version", "1"),
             )
 
         connection.commit()

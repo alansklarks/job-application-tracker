@@ -1,11 +1,12 @@
 # JobTrack — Job Application Tracker
 
-A local-first job search CRM built with **React 19 + TypeScript + Vite** and backed by the **FastAPI + SQLite** service in `../api`. Track applications, interviews, documents, and outcomes from one polished workspace with a light/dark theme.
+A local-first job search CRM built with **React 19 + TypeScript + Vite** and backed by the **FastAPI + SQLite** service in `../api`. Track applications, interviews, contacts, documents, and outcomes from one polished workspace with a light/dark theme.
 
 ## Features
 
 - **Application tracking** — create, edit, and delete applications with company, role, status, applied date, location, work mode, salary, source, job URL, contacts, and notes.
 - **Status pipeline** — Wishlist, Applied, Interviewing, Offer, Rejected, Withdrawn.
+- **Contacts** — track the recruiters and hiring managers behind each application with name, role, email, phone, company, and notes. Add, edit, delete, search, and filter contacts, and jump straight back to the related application.
 - **Documents** — attach a job description as a **PDF** (up to 1.5 MB) or paste an **email** (from, subject, body) for reference. Emails can be viewed and downloaded; PDFs can be opened or downloaded.
 - **Interview dates** — multiple interviews per application, with date, time, type, status, and notes. Mark interviews complete, edit, or delete them.
 - **Offers** — record offers with base salary, bonus, equity, received date, deadline, decision status, and notes. Track open negotiations and closed decisions, edit or remove offers, and jump back to the related application.
@@ -68,6 +69,7 @@ ui/
     │   ├── Layout.tsx          # sidebar, top bar, mobile nav
     │   ├── Icons.tsx           # dependency-free icon set
     │   ├── applications/       # list, form, detail dialog
+    │   ├── contacts/           # contacts page and contact form
     │   ├── dashboard/          # stats cards, donut, bar chart, lists
     │   ├── interviews/         # page, form, reusable interview row
     │   ├── offers/             # offers page and offer form
@@ -86,8 +88,8 @@ ui/
 
 ## Data and persistence
 
-- Applications, interviews, offers, and attachments live in SQLite (`api/data/jobtrack.db` by default).
-- The API seeds ten demo applications, eight interviews, and one offer on first run. Use **Reset demo data** in the sidebar to restore them.
+- Applications, interviews, offers, contacts, and attachments live in SQLite (`api/data/jobtrack.db` by default).
+- The API seeds ten demo applications, eight interviews, one offer, and four contacts (including a hiring manager and a technical recruiter) on first run. Use **Reset demo data** in the sidebar to restore them.
 - PDF attachments are stored as base64 data URLs in SQLite. The form and API both enforce the 1.5 MB limit.
 - The theme preference is still stored in `localStorage["jobtrack.theme"]`.
 - Delete an application and the database cascades to its interviews, attachments, and offer.
@@ -108,6 +110,10 @@ All data access goes through `src/lib/api.ts`, which calls the FastAPI service:
 | `createOffer(input)` | `POST /api/offers` |
 | `updateOffer(id, patch)` | `PATCH /api/offers/{id}` |
 | `deleteOffer(id)` | `DELETE /api/offers/{id}` |
+| `fetchContacts()` | `GET /api/contacts` (optional `?applicationId=...`) |
+| `createContact(input)` | `POST /api/contacts` |
+| `updateContact(id, patch)` | `PATCH /api/contacts/{id}` |
+| `deleteContact(id)` | `DELETE /api/contacts/{id}` |
 | `resetDemoData()` | `POST /api/demo/reset` |
 
 PDF uploads are also supported by the API through

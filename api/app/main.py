@@ -24,7 +24,7 @@ from fastapi.staticfiles import StaticFiles
 from .database import API_DIR, get_db, init_db
 from .models import Snapshot
 from .repository import clear_demo_data, reset_demo_data, snapshot
-from .routers import applications, attachments, interviews, offers
+from .routers import applications, attachments, contacts, interviews, offers
 
 DEFAULT_CORS_ORIGINS = [
     "http://localhost:5173",
@@ -71,6 +71,7 @@ app.add_middleware(
 )
 
 app.include_router(applications.router, prefix="/api")
+app.include_router(contacts.router, prefix="/api")
 app.include_router(interviews.router, prefix="/api")
 app.include_router(offers.router, prefix="/api")
 app.include_router(attachments.router, prefix="/api")

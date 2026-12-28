@@ -39,6 +39,19 @@ INTERVIEW_COLUMNS = (
     "created_at",
 )
 
+CONTACT_COLUMNS = (
+    "id",
+    "application_id",
+    "name",
+    "role",
+    "email",
+    "phone",
+    "company",
+    "notes",
+    "created_at",
+    "updated_at",
+)
+
 OFFER_COLUMNS = (
     "id",
     "application_id",
@@ -458,6 +471,59 @@ def demo_offers() -> list[dict[str, Any]]:
     ]
 
 
+def demo_contacts() -> list[dict[str, Any]]:
+    return [
+        {
+            "id": "ctc-northwind-dana",
+            "application_id": "app-northwind",
+            "name": "Dana Whitfield",
+            "role": "Technical Recruiter",
+            "email": "dana.whitfield@example.com",
+            "phone": "",
+            "company": "Northwind Labs",
+            "notes": "Initial recruiter contact for the Senior Frontend Engineer role.",
+            "created_at": shift_iso_stamp(-14, 10),
+            "updated_at": shift_iso_stamp(-1, 16),
+        },
+        {
+            "id": "ctc-lumina-priya",
+            "application_id": "app-lumina",
+            "name": "Priya Raman",
+            "role": "Hiring Manager",
+            "email": "priya.raman@example.com",
+            "phone": "",
+            "company": "Lumina Health",
+            "notes": "Referral contact who introduced the Product Designer role.",
+            "created_at": shift_iso_stamp(-20, 12),
+            "updated_at": shift_iso_stamp(-20, 11),
+        },
+        {
+            "id": "ctc-cobalt-marco",
+            "application_id": "app-cobalt",
+            "name": "Marco Bell",
+            "role": "Recruiter",
+            "email": "marco.bell@example.com",
+            "phone": "",
+            "company": "Cobalt Studio",
+            "notes": "Recruiter who sent the offer and is coordinating next steps.",
+            "created_at": shift_iso_stamp(-26, 14),
+            "updated_at": shift_iso_stamp(-3, 10),
+        },
+        {
+            "id": "ctc-pinecrest-jonah",
+            "application_id": "app-pinecrest",
+            "name": "Jonah Lee",
+            "role": "Recruiter",
+            "email": "jonah.lee@example.com",
+            "phone": "",
+            "company": "Pinecrest AI",
+            "notes": "Recruiter for the frontend role; coordinate interview scheduling.",
+            "created_at": shift_iso_stamp(-3, 10),
+            "updated_at": shift_iso_stamp(-1, 11),
+        },
+    ]
+
+
 def _placeholders(columns: tuple[str, ...]) -> str:
     return ", ".join("?" for _ in columns)
 
@@ -485,6 +551,7 @@ def _insert_application(conn: sqlite3.Connection, application: dict[str, Any]) -
 
 def seed_snapshot(conn: sqlite3.Connection) -> None:
     """Replace all current data with the demo snapshot."""
+    conn.execute("DELETE FROM contacts")
     conn.execute("DELETE FROM offers")
     conn.execute("DELETE FROM interviews")
     conn.execute("DELETE FROM attachments")
@@ -492,6 +559,16 @@ def seed_snapshot(conn: sqlite3.Connection) -> None:
 
     for application in demo_applications():
         _insert_application(conn, application)
+
+    contact_columns = ", ".join(f'"{column}"' for column in CONTACT_COLUMNS)
+    conn.executemany(
+        f"INSERT INTO contacts ({contact_columns}) "
+        f"VALUES ({_placeholders(CONTACT_COLUMNS)})",
+        [
+            tuple(contact[column] for column in CONTACT_COLUMNS)
+            for contact in demo_contacts()
+        ],
+    )
 
     interview_columns = ", ".join(f'"{column}"' for column in INTERVIEW_COLUMNS)
     conn.executemany(

@@ -4,6 +4,7 @@ export const VIEW_ORDER: View[] = [
   'dashboard',
   'applications',
   'interviews',
+  'contacts',
   'offers',
 ]
 
@@ -19,6 +20,10 @@ export const VIEW_META: Record<View, { title: string; subtitle: string }> = {
   interviews: {
     title: 'Interviews',
     subtitle: 'Stay ahead of every conversation.',
+  },
+  contacts: {
+    title: 'Contacts',
+    subtitle: 'Recruiters and hiring managers across your search.',
   },
   offers: {
     title: 'Offers',

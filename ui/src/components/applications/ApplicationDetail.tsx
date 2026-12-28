@@ -3,6 +3,7 @@ import type {
   ApplicationInput,
   ApplicationStatus,
   Attachment,
+  Contact,
   Interview,
   JobApplication,
 } from '../../types'
@@ -14,6 +15,7 @@ import {
 import {
   formatBytes,
   formatDate,
+  initials,
   relativeDayLabel,
 } from '../../lib/format'
 import { getPastInterviews, getUpcomingInterviews } from '../../lib/stats'
@@ -26,6 +28,7 @@ import { InterviewItem } from '../interviews/InterviewItem'
 
 interface ApplicationDetailProps {
   application: JobApplication
+  contacts: Contact[]
   interviews: Interview[]
   onClose: () => void
   onEdit: (application: JobApplication) => void
@@ -34,6 +37,9 @@ interface ApplicationDetailProps {
     patch: Partial<ApplicationInput>,
   ) => Promise<JobApplication>
   onDelete: (application: JobApplication) => Promise<void>
+  onAddContact: (applicationId: string) => void
+  onEditContact: (contact: Contact) => void
+  onDeleteContact: (contact: Contact) => Promise<void>
   onAddInterview: (applicationId: string) => void
   onEditInterview: (interview: Interview) => void
   onDeleteInterview: (id: string) => Promise<void>
@@ -66,11 +72,15 @@ function openPdf(attachment: Attachment): void {
 
 export function ApplicationDetail({
   application,
+  contacts,
   interviews,
   onClose,
   onEdit,
   onUpdate,
   onDelete,
+  onAddContact,
+  onEditContact,
+  onDeleteContact,
   onAddInterview,
   onEditInterview,
   onDeleteInterview,
@@ -86,6 +96,13 @@ export function ApplicationDetail({
   const relatedInterviews = useMemo(
     () => interviews.filter((item) => item.applicationId === application.id),
     [interviews, application.id],
+  )
+  const relatedContacts = useMemo(
+    () =>
+      contacts
+        .filter((contact) => contact.applicationId === application.id)
+        .sort((a, b) => a.name.localeCompare(b.name)),
+    [contacts, application.id],
   )
   const upcoming = useMemo(
     () => getUpcomingInterviews(relatedInterviews),
@@ -308,6 +325,70 @@ export function ApplicationDetail({
                 />
               ))}
             </div>
+          )}
+        </section>
+
+        <section className="detail-section">
+          <div className="section-head">
+            <h3 className="detail-section-title">
+              Contacts
+              <span className="section-count">{relatedContacts.length}</span>
+            </h3>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={() => onAddContact(application.id)}
+            >
+              <Icon name="plus" size={14} />
+              Add contact
+            </button>
+          </div>
+
+          {relatedContacts.length === 0 ? (
+            <p className="detail-empty">
+              No contacts yet. Add the recruiter or hiring manager you are
+              talking with so you can keep track of next steps.
+            </p>
+          ) : (
+            <ul className="contact-list">
+              {relatedContacts.map((contact) => (
+                <li key={contact.id} className="contact-list-item">
+                  <span className="contact-avatar" aria-hidden="true">
+                    {initials(contact.name)}
+                  </span>
+                  <span className="contact-list-main">
+                    <span className="contact-list-name">{contact.name}</span>
+                    <span className="contact-list-role">
+                      {contact.role || 'Contact'}
+                      {contact.email ? ` · ${contact.email}` : ''}
+                      {contact.phone ? ` · ${contact.phone}` : ''}
+                    </span>
+                  </span>
+                  <span className="row-actions">
+                    <button
+                      type="button"
+                      className="btn-quiet"
+                      onClick={() => onEditContact(contact)}
+                      aria-label={`Edit ${contact.name}`}
+                      title="Edit contact"
+                    >
+                      <Icon name="pencil" size={15} />
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-quiet"
+                      onClick={() => {
+                        void onDeleteContact(contact).catch(() => {})
+                      }}
+                      aria-label={`Delete ${contact.name}`}
+                      title="Delete contact"
+                    >
+                      <Icon name="trash" size={15} />
+                    </button>
+                  </span>
+                </li>
+              ))}
+            </ul>
           )}
         </section>
 

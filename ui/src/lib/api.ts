@@ -1,5 +1,7 @@
 import type {
   ApplicationInput,
+  Contact,
+  ContactInput,
   Interview,
   InterviewInput,
   JobApplication,
@@ -137,6 +139,33 @@ export async function updateOffer(
 
 export async function deleteOffer(id: string): Promise<void> {
   await request<void>(`/offers/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  })
+}
+
+export async function fetchContacts(): Promise<Contact[]> {
+  return request<Contact[]>('/contacts')
+}
+
+export async function createContact(input: ContactInput): Promise<Contact> {
+  return request<Contact>('/contacts', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+}
+
+export async function updateContact(
+  id: string,
+  patch: Partial<ContactInput>,
+): Promise<Contact> {
+  return request<Contact>(`/contacts/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(patch),
+  })
+}
+
+export async function deleteContact(id: string): Promise<void> {
+  await request<void>(`/contacts/${encodeURIComponent(id)}`, {
     method: 'DELETE',
   })
 }

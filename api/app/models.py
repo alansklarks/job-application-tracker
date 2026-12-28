@@ -11,6 +11,7 @@ from enum import Enum
 from typing import Annotated
 
 from pydantic import (
+    AliasChoices,
     AfterValidator,
     BaseModel,
     ConfigDict,
@@ -178,6 +179,70 @@ class InterviewUpdate(CamelModel):
 class Interview(InterviewBase):
     id: str
     created_at: str
+
+
+class ContactBase(CamelModel):
+    application_id: str = Field(min_length=1)
+    name: str = Field(
+        min_length=1,
+        max_length=120,
+        validation_alias=AliasChoices("name", "contactName", "contact_name"),
+        serialization_alias="name",
+    )
+    role: str = Field(
+        default="",
+        max_length=120,
+        validation_alias=AliasChoices("role", "title", "position", "type"),
+        serialization_alias="role",
+    )
+    email: str = Field(
+        default="",
+        max_length=254,
+        validation_alias=AliasChoices("email", "contactEmail", "contact_email"),
+        serialization_alias="email",
+    )
+    phone: str = Field(default="", max_length=60)
+    company: str = Field(default="", max_length=200)
+    notes: str = Field(default="", max_length=4000)
+    phone: str = Field(default="", max_length=60)
+    company: str = Field(default="", max_length=200)
+    notes: str = Field(default="", max_length=4000)
+
+
+class ContactCreate(ContactBase):
+    pass
+
+
+class ContactUpdate(CamelModel):
+    application_id: str | None = Field(default=None, min_length=1)
+    name: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=120,
+        validation_alias=AliasChoices("name", "contactName", "contact_name"),
+        serialization_alias="name",
+    )
+    role: str | None = Field(
+        default=None,
+        max_length=120,
+        validation_alias=AliasChoices("role", "title", "position", "type"),
+        serialization_alias="role",
+    )
+    email: str | None = Field(
+        default=None,
+        max_length=254,
+        validation_alias=AliasChoices("email", "contactEmail", "contact_email"),
+        serialization_alias="email",
+    )
+    phone: str | None = Field(default=None, max_length=60)
+    company: str | None = Field(default=None, max_length=200)
+    notes: str | None = Field(default=None, max_length=4000)
+
+
+class Contact(ContactBase):
+    id: str
+    created_at: str
+    updated_at: str
 
 
 class OfferBase(CamelModel):
