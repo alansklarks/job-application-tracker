@@ -1,5 +1,4 @@
-import { useState } from 'react'
-import type { FormEvent } from 'react'
+import { useForm } from 'react-hook-form'
 import type { Contact, ContactInput, JobApplication } from '../../types'
 import { CONTACT_ROLE_SUGGESTIONS } from '../../types'
 import { Modal } from '../ui/Modal'
@@ -52,63 +51,54 @@ export function ContactForm({
   onClose,
   onSubmit,
 }: ContactFormProps) {
-  const [form, setForm] = useState<ContactInput>(() =>
-    initial ? fromContact(initial) : createInput(applications, defaultApplicationId),
-  )
-  const [submitting, setSubmitting] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const {
+    register,
+    handleSubmit,
+    setValue,
+    watch,
+    formState: { isSubmitting, errors },
+    setError,
+  } = useForm<ContactInput>({
+    defaultValues: initial
+      ? fromContact(initial)
+      : createInput(applications, defaultApplicationId),
+  })
 
-  const update = <K extends keyof ContactInput>(
-    key: K,
-    value: ContactInput[K],
-  ) => {
-    setForm((current) => ({ ...current, [key]: value }))
+  const applicationId = watch('applicationId')
+
+  const handleApplicationChange = (value: string) => {
+    const application = applications.find((item) => item.id === value)
+    setValue('applicationId', value)
+    if (application) setValue('company', application.company)
   }
 
-  const handleApplicationChange = (applicationId: string) => {
-    const application = applications.find((item) => item.id === applicationId)
-    setForm((current) => ({
-      ...current,
-      applicationId,
-      company: application?.company ?? current.company,
-    }))
-  }
-
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    if (submitting) return
-
-    if (!form.applicationId) {
-      setError('Choose an application for this contact.')
+  const onFormSubmit = async (data: ContactInput) => {
+    if (!data.applicationId) {
+      setError('applicationId', { message: 'Choose an application for this contact.' })
       return
     }
-
-    if (!form.name.trim()) {
-      setError('Add a name for this contact.')
+    if (!data.name.trim()) {
+      setError('name', { message: 'Add a name for this contact.' })
       return
     }
-
-    setSubmitting(true)
-    setError(null)
-
     try {
       await onSubmit({
-        ...form,
-        name: form.name.trim(),
-        role: form.role.trim(),
-        email: form.email.trim(),
-        phone: form.phone.trim(),
-        company: form.company.trim(),
-        notes: form.notes.trim(),
+        ...data,
+        name: data.name.trim(),
+        role: data.role.trim(),
+        email: data.email.trim(),
+        phone: data.phone.trim(),
+        company: data.company.trim(),
+        notes: data.notes.trim(),
       })
     } catch (cause) {
-      setError(
-        cause instanceof Error ? cause.message : 'Could not save this contact.',
-      )
-    } finally {
-      setSubmitting(false)
+      setError('root', {
+        message: cause instanceof Error ? cause.message : 'Could not save this contact.',
+      })
     }
   }
+
+  const rootError = errors.root?.message
 
   return (
     <Modal
@@ -125,7 +115,7 @@ export function ContactForm({
             type="button"
             className="btn btn-ghost"
             onClick={onClose}
-            disabled={submitting}
+            disabled={isSubmitting}
           >
             Cancel
           </button>
@@ -133,9 +123,9 @@ export function ContactForm({
             type="submit"
             form={FORM_ID}
             className="btn btn-primary"
-            disabled={submitting || applications.length === 0}
+            disabled={isSubmitting || applications.length === 0}
           >
-            {submitting
+            {isSubmitting
               ? 'Saving…'
               : initial
                 ? 'Save changes'
@@ -144,10 +134,10 @@ export function ContactForm({
         </>
       }
     >
-      <form id={FORM_ID} className="form" onSubmit={handleSubmit}>
-        {error ? (
+      <form id={FORM_ID} className="form" onSubmit={handleSubmit(onFormSubmit)}>
+        {rootError ? (
           <p className="form-error" role="alert">
-            {error}
+            {rootError}
           </p>
         ) : null}
 
@@ -161,7 +151,7 @@ export function ContactForm({
           <span>Application *</span>
           <select
             className="select"
-            value={form.applicationId}
+            value={applicationId}
             onChange={(event) => handleApplicationChange(event.target.value)}
             required
             autoFocus
@@ -175,6 +165,9 @@ export function ContactForm({
               </option>
             ))}
           </select>
+          {errors.applicationId?.message ? (
+            <p className="form-error">{errors.applicationId.message}</p>
+          ) : null}
         </label>
 
         <div className="form-grid">
@@ -182,18 +175,19 @@ export function ContactForm({
             <span>Name *</span>
             <input
               className="input"
-              value={form.name}
-              onChange={(event) => update('name', event.target.value)}
+              {...register('name')}
               placeholder="Jordan Avery"
               required
             />
+            {errors.name?.message ? (
+              <p className="form-error">{errors.name.message}</p>
+            ) : null}
           </label>
           <label className="field">
             <span>Role</span>
             <input
               className="input"
-              value={form.role}
-              onChange={(event) => update('role', event.target.value)}
+              {...register('role')}
               placeholder="Recruiter / hiring manager"
               list="contact-role-suggestions"
             />
@@ -208,8 +202,7 @@ export function ContactForm({
             <input
               className="input"
               type="email"
-              value={form.email}
-              onChange={(event) => update('email', event.target.value)}
+              {...register('email')}
               placeholder="name@company.com"
             />
           </label>
@@ -218,8 +211,7 @@ export function ContactForm({
             <input
               className="input"
               type="tel"
-              value={form.phone}
-              onChange={(event) => update('phone', event.target.value)}
+              {...register('phone')}
               placeholder="+1 555 0100"
             />
           </label>
@@ -229,8 +221,7 @@ export function ContactForm({
           <span>Company</span>
           <input
             className="input"
-            value={form.company}
-            onChange={(event) => update('company', event.target.value)}
+            {...register('company')}
             placeholder="Company name"
           />
         </label>
@@ -240,8 +231,7 @@ export function ContactForm({
           <textarea
             className="textarea"
             rows={4}
-            value={form.notes}
-            onChange={(event) => update('notes', event.target.value)}
+            {...register('notes')}
             placeholder="Relationship, next step, or context to remember…"
           />
         </label>

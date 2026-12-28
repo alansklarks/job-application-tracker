@@ -1,218 +1,132 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import * as api from '../lib/api'
 import type {
   ApplicationInput,
-  Contact,
   ContactInput,
-  Interview,
   InterviewInput,
-  JobApplication,
-  Offer,
   OfferInput,
   Snapshot,
 } from '../types'
 
 const EMPTY: Snapshot = { applications: [], interviews: [], offers: [] }
 
+const QUERY_KEY = ['jobtrack', 'snapshot'] as const
+const CONTACTS_KEY = ['jobtrack', 'contacts'] as const
+
 export function useApplications() {
-  const [snapshot, setSnapshot] = useState<Snapshot>(EMPTY)
-  const [contacts, setContacts] = useState<Contact[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  const queryClient = useQueryClient()
 
-  const load = useCallback(async () => {
-    const [nextSnapshot, nextContacts] = await Promise.all([
-      api.fetchSnapshot(),
-      api.fetchContacts(),
-    ])
-    setSnapshot(nextSnapshot)
-    setContacts(nextContacts)
-  }, [])
+  const snapshotQuery = useQuery({
+    queryKey: QUERY_KEY,
+    queryFn: api.fetchSnapshot,
+  })
 
-  const reload = useCallback(async () => {
-    setLoading(true)
-    setError(null)
-    try {
-      await load()
-    } catch (cause) {
-      setError(
-        cause instanceof Error
-          ? cause.message
-          : 'Could not load your applications.',
-      )
-    } finally {
-      setLoading(false)
-    }
-  }, [load])
+  const contactsQuery = useQuery({
+    queryKey: CONTACTS_KEY,
+    queryFn: api.fetchContacts,
+  })
 
-  useEffect(() => {
-    let active = true
+  const snapshot = snapshotQuery.data ?? EMPTY
+  const contacts = contactsQuery.data ?? []
+  const loading = snapshotQuery.isLoading || contactsQuery.isLoading
+  const error =
+    snapshotQuery.error instanceof Error
+      ? snapshotQuery.error.message
+      : contactsQuery.error instanceof Error
+        ? contactsQuery.error.message
+        : null
 
-    const loadInitial = async () => {
-      try {
-        const [nextSnapshot, nextContacts] = await Promise.all([
-          api.fetchSnapshot(),
-          api.fetchContacts(),
-        ])
-        if (!active) return
-        setSnapshot(nextSnapshot)
-        setContacts(nextContacts)
-        setError(null)
-      } catch (cause) {
-        if (!active) return
-        setError(
-          cause instanceof Error
-            ? cause.message
-            : 'Could not load your applications.',
-        )
-      } finally {
-        if (active) setLoading(false)
-      }
-    }
+  const invalidate = () => {
+    queryClient.invalidateQueries({ queryKey: QUERY_KEY })
+    queryClient.invalidateQueries({ queryKey: CONTACTS_KEY })
+  }
 
-    void loadInitial()
-    return () => {
-      active = false
-    }
-  }, [])
+  const createApplication = useMutation({
+    mutationFn: (input: ApplicationInput) => api.createApplication(input),
+    onSuccess: () => invalidate(),
+  }).mutateAsync
 
-  const createApplication = useCallback(
-    async (input: ApplicationInput) => {
-      const application = await api.createApplication(input)
-      setSnapshot((current) => ({
-        ...current,
-        applications: [application, ...current.applications],
-      }))
-      return application
+  const updateApplication = useMutation({
+    mutationFn: ({ id, patch }: { id: string; patch: Partial<ApplicationInput> }) =>
+      api.updateApplication(id, patch),
+    onSuccess: () => invalidate(),
+  }).mutateAsync
+
+  const deleteApplication = useMutation({
+    mutationFn: (id: string) => api.deleteApplication(id),
+    onSuccess: () => invalidate(),
+  }).mutateAsync
+
+  const addInterview = useMutation({
+    mutationFn: (input: InterviewInput) => api.addInterview(input),
+    onSuccess: () => invalidate(),
+  }).mutateAsync
+
+  const updateInterview = useMutation({
+    mutationFn: ({ id, patch }: { id: string; patch: Partial<InterviewInput> }) =>
+      api.updateInterview(id, patch),
+    onSuccess: () => invalidate(),
+  }).mutateAsync
+
+  const deleteInterview = useMutation({
+    mutationFn: (id: string) => api.deleteInterview(id),
+    onSuccess: () => invalidate(),
+  }).mutateAsync
+
+  const createOffer = useMutation({
+    mutationFn: (input: OfferInput) => api.createOffer(input),
+    onSuccess: () => invalidate(),
+  }).mutateAsync
+
+  const updateOffer = useMutation({
+    mutationFn: ({ id, patch }: { id: string; patch: Partial<OfferInput> }) =>
+      api.updateOffer(id, patch),
+    onSuccess: () => invalidate(),
+  }).mutateAsync
+
+  const deleteOffer = useMutation({
+    mutationFn: (id: string) => api.deleteOffer(id),
+    onSuccess: () => invalidate(),
+  }).mutateAsync
+
+  const createContact = useMutation({
+    mutationFn: (input: ContactInput) => api.createContact(input),
+    onSuccess: () => invalidate(),
+  }).mutateAsync
+
+  const updateContact = useMutation({
+    mutationFn: ({ id, patch }: { id: string; patch: Partial<ContactInput> }) =>
+      api.updateContact(id, patch),
+    onSuccess: () => invalidate(),
+  }).mutateAsync
+
+  const deleteContact = useMutation({
+    mutationFn: (id: string) => api.deleteContact(id),
+    onSuccess: () => invalidate(),
+  }).mutateAsync
+
+  const resetDemoData = useMutation({
+    mutationFn: async () => {
+      const fresh = await api.resetDemoData()
+      const nextContacts = await api.fetchContacts()
+      queryClient.setQueryData(QUERY_KEY, fresh)
+      queryClient.setQueryData(CONTACTS_KEY, nextContacts)
     },
-    [],
-  )
+  }).mutateAsync
 
-  const updateApplication = useCallback(
-    async (id: string, patch: Partial<ApplicationInput>) => {
-      const application = await api.updateApplication(id, patch)
-      setSnapshot((current) => ({
-        ...current,
-        applications: current.applications.map((item) =>
-          item.id === id ? application : item,
-        ),
-      }))
-      return application
+  const deleteDemoData = useMutation({
+    mutationFn: async () => {
+      const fresh = await api.deleteDemoData()
+      const nextContacts = await api.fetchContacts()
+      queryClient.setQueryData(QUERY_KEY, fresh)
+      queryClient.setQueryData(CONTACTS_KEY, nextContacts)
     },
-    [],
-  )
+  }).mutateAsync
 
-  const deleteApplication = useCallback(async (id: string) => {
-    await api.deleteApplication(id)
-    setSnapshot((current) => ({
-      applications: current.applications.filter((item) => item.id !== id),
-      interviews: current.interviews.filter(
-        (interview) => interview.applicationId !== id,
-      ),
-      offers: current.offers.filter((offer) => offer.applicationId !== id),
-    }))
-    setContacts((current) =>
-      current.filter((contact) => contact.applicationId !== id),
-    )
-  }, [])
-
-  const addInterview = useCallback(async (input: InterviewInput) => {
-    const interview = await api.addInterview(input)
-    setSnapshot((current) => ({
-      ...current,
-      interviews: [...current.interviews, interview],
-    }))
-    return interview
-  }, [])
-
-  const updateInterview = useCallback(
-    async (id: string, patch: Partial<InterviewInput>) => {
-      const interview = await api.updateInterview(id, patch)
-      setSnapshot((current) => ({
-        ...current,
-        interviews: current.interviews.map((item) =>
-          item.id === id ? interview : item,
-        ),
-      }))
-      return interview
-    },
-    [],
-  )
-
-  const deleteInterview = useCallback(async (id: string) => {
-    await api.deleteInterview(id)
-    setSnapshot((current) => ({
-      ...current,
-      interviews: current.interviews.filter((item) => item.id !== id),
-    }))
-  }, [])
-
-  const createOffer = useCallback(async (input: OfferInput) => {
-    const offer = await api.createOffer(input)
-    setSnapshot((current) => ({
-      ...current,
-      offers: [offer, ...current.offers],
-    }))
-    return offer
-  }, [])
-
-  const updateOffer = useCallback(
-    async (id: string, patch: Partial<OfferInput>) => {
-      const offer = await api.updateOffer(id, patch)
-      setSnapshot((current) => ({
-        ...current,
-        offers: current.offers.map((item) =>
-          item.id === id ? offer : item,
-        ),
-      }))
-      return offer
-    },
-    [],
-  )
-
-  const deleteOffer = useCallback(async (id: string) => {
-    await api.deleteOffer(id)
-    setSnapshot((current) => ({
-      ...current,
-      offers: current.offers.filter((offer) => offer.id !== id),
-    }))
-  }, [])
-
-  const createContact = useCallback(async (input: ContactInput) => {
-    const contact = await api.createContact(input)
-    setContacts((current) => [contact, ...current])
-    return contact
-  }, [])
-
-  const updateContact = useCallback(
-    async (id: string, patch: Partial<ContactInput>) => {
-      const contact = await api.updateContact(id, patch)
-      setContacts((current) =>
-        current.map((item) => (item.id === id ? contact : item)),
-      )
-      return contact
-    },
-    [],
-  )
-
-  const deleteContact = useCallback(async (id: string) => {
-    await api.deleteContact(id)
-    setContacts((current) => current.filter((item) => item.id !== id))
-  }, [])
-
-  const resetDemoData = useCallback(async () => {
-    const fresh = await api.resetDemoData()
-    const nextContacts = await api.fetchContacts()
-    setSnapshot(fresh)
-    setContacts(nextContacts)
-  }, [])
-
-  const deleteDemoData = useCallback(async () => {
-    const fresh = await api.deleteDemoData()
-    const nextContacts = await api.fetchContacts()
-    setSnapshot(fresh)
-    setContacts(nextContacts)
-  }, [])
+  const reload = () => {
+    snapshotQuery.refetch()
+    contactsQuery.refetch()
+  }
 
   return {
     applications: snapshot.applications,
@@ -223,25 +137,22 @@ export function useApplications() {
     error,
     reload,
     createApplication,
-    updateApplication,
+    updateApplication: (id: string, patch: Partial<ApplicationInput>) =>
+      updateApplication({ id, patch }),
     deleteApplication,
     addInterview,
-    updateInterview,
+    updateInterview: (id: string, patch: Partial<InterviewInput>) =>
+      updateInterview({ id, patch }),
     deleteInterview,
     createOffer,
-    updateOffer,
+    updateOffer: (id: string, patch: Partial<OfferInput>) =>
+      updateOffer({ id, patch }),
     deleteOffer,
     createContact,
-    updateContact,
+    updateContact: (id: string, patch: Partial<ContactInput>) =>
+      updateContact({ id, patch }),
     deleteContact,
     resetDemoData,
     deleteDemoData,
   }
-}
-
-export type ApplicationsStore = {
-  applications: JobApplication[]
-  interviews: Interview[]
-  offers: Offer[]
-  contacts: Contact[]
 }
